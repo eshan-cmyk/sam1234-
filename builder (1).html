@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CV Builder – europin.click</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --navy:#0d1b2a; --navy-mid:#162032; --navy-light:#1e2e42;
+      --gold:#c9a84c; --gold-lt:#e2c47a; --cream:#f5f0e8;
+      --muted:#8a9ab3; --border:rgba(201,168,76,0.15);
+      --danger:#e05555; --success:#4caf6e;
+      --radius:10px; --t:0.25s ease;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Jost',sans-serif;background:var(--navy);color:var(--cream);min-height:100vh;overflow-x:hidden}
+
+    /* TOPBAR */
+    .topbar{position:fixed;top:0;left:0;right:0;z-index:200;height:56px;background:rgba(13,27,42,0.97);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 2rem;gap:1.5rem}
+    .topbar-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.15rem;color:var(--cream);text-decoration:none;flex-shrink:0}
+    .topbar-logo span{color:var(--gold)}
+
+    /* STEP PROGRESS */
+    .progress-track{flex:1;display:flex;align-items:center;justify-content:center;gap:0}
+    .prog-node{display:flex;align-items:center;gap:.45rem;padding:.3rem .75rem;border-radius:100px;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);transition:all var(--t);white-space:nowrap}
+    .prog-node .num{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;transition:all var(--t);flex-shrink:0}
+    .prog-node.active{color:var(--gold)}.prog-node.active .num{background:var(--gold);color:var(--navy)}
+    .prog-node.done{color:var(--success)}.prog-node.done .num{background:var(--success);color:#fff;font-size:.7rem}
+    .prog-line{width:32px;height:1px;background:var(--border);flex-shrink:0;transition:background var(--t)}
+    .prog-line.done{background:var(--success)}
+
+    /* SCREENS */
+    .screen{display:none;min-height:100vh;padding-top:56px}
+    .screen.active{display:flex;flex-direction:column}
+    #screen-preview.active{flex-direction:row}
+
+    /* ── SCREEN 1: FORM ── */
+    #screen-form{background:var(--navy)}
+    .form-header{padding:3rem 2rem 1.5rem;text-align:center;background:linear-gradient(180deg,var(--navy-mid),var(--navy));border-bottom:1px solid var(--border)}
+    .form-header h1{font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,3vw,2.4rem);font-weight:700;color:var(--cream);margin-bottom:.4rem}
+    .form-header p{color:var(--muted);font-size:.9rem}
+    .form-body{max-width:900px;margin:0 auto;padding:2.5rem 2rem 6rem;width:100%}
+
+    .form-section{background:var(--navy-mid);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:1.5rem;overflow:hidden}
+    .form-section-head{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;cursor:pointer;border-bottom:1px solid transparent;transition:border-color var(--t)}
+    .form-section-head.open{border-bottom-color:var(--border)}
+    .form-section-title{display:flex;align-items:center;gap:.6rem;font-size:.82rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--cream)}
+    .section-icon{color:var(--gold);font-size:1rem}
+    .section-chevron{color:var(--muted);font-size:.75rem;transition:transform var(--t)}
+    .section-chevron.open{transform:rotate(180deg)}
+    .form-section-body{padding:1.5rem;display:none}
+    .form-section-body.open{display:block}
+
+    .fg{margin-bottom:1.2rem}
+    .fg label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+    .fg input,.fg textarea,.fg select{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(201,168,76,.2);border-radius:6px;padding:.7rem .9rem;color:var(--cream);font-family:'Jost',sans-serif;font-size:.88rem;outline:none;transition:border-color var(--t)}
+    .fg input:focus,.fg textarea:focus,.fg select:focus{border-color:var(--gold)}
+    .fg textarea{resize:vertical;min-height:80px;line-height:1.5}
+    .fg select option{background:var(--navy-mid)}
+    .fg input.error{border-color:var(--danger)}
+    .fg .err-msg{font-size:.72rem;color:var(--danger);margin-top:.3rem;display:none}
+    .fg input.error~.err-msg{display:block}
+
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+
+    .dyn-list{display:flex;flex-direction:column;gap:1rem;margin-bottom:1rem}
+    .dyn-item{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;padding:1.2rem;position:relative}
+    .dyn-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+    .dyn-item-label{font-size:.78rem;font-weight:600;color:var(--gold)}
+    .dyn-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:.2rem .4rem;border-radius:4px;transition:all var(--t)}
+    .dyn-remove:hover{color:var(--danger);background:rgba(224,85,85,.1)}
+    .add-btn{width:100%;padding:.65rem;background:rgba(201,168,76,.06);border:1px dashed rgba(201,168,76,.3);border-radius:8px;color:var(--gold);font-family:'Jost',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:all var(--t)}
+    .add-btn:hover{background:rgba(201,168,76,.12);border-color:var(--gold)}
+
+    .photo-zone{border:2px dashed rgba(201,168,76,.3);border-radius:var(--radius);padding:2rem 1.5rem;text-align:center;cursor:pointer;transition:all var(--t);position:relative;background:rgba(255,255,255,.02)}
+    .photo-zone:hover{border-color:var(--gold);background:rgba(201,168,76,.04)}
+    .photo-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:none;background:none;padding:0}
+    .photo-preview{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);margin:0 auto .75rem;display:none}
+    .photo-zone-icon{font-size:2rem;margin-bottom:.5rem}
+    .photo-zone-text{font-size:.8rem;color:var(--muted)}
+
+    .skill-level-row{display:flex;align-items:center;gap:6px;margin-top:.5rem}
+    .sdot{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(201,168,76,.35);cursor:pointer;transition:all var(--t);background:transparent;padding:0;flex-shrink:0}
+    .sdot.on{background:var(--gold);border-color:var(--gold)}
+
+    .val-banner{display:none;background:rgba(224,85,85,.12);border:1px solid var(--danger);border-radius:8px;padding:.9rem 1.25rem;color:#ff8080;font-size:.85rem;margin-bottom:1.5rem;align-items:center;gap:.75rem}
+    .val-banner.show{display:flex}
+
+    .form-cta{position:sticky;bottom:0;z-index:10;background:linear-gradient(0deg,var(--navy) 80%,transparent);padding:1.5rem 0 1rem;display:flex;justify-content:center;gap:1rem}
+    .btn-primary{background:var(--gold);color:var(--navy);border:none;padding:.85rem 2.5rem;border-radius:8px;font-family:'Jost',sans-serif;font-size:.95rem;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:all var(--t);display:flex;align-items:center;gap:.5rem}
+    .btn-primary:hover{background:var(--gold-lt);transform:translateY(-1px);box-shadow:0 6px 24px rgba(201,168,76,.3)}
+
+    /* ── SCREEN 2: PREVIEW + CUSTOMIZER ── */
+    .customizer{width:290px;flex-shrink:0;background:var(--navy-mid);border-right:1px solid var(--border);overflow-y:auto;padding:1.5rem;display:flex;flex-direction:column;gap:1.5rem}
+    .cust-title{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem}
+
+    .tmpl-cards{display:flex;flex-direction:column;gap:.6rem}
+    .tmpl-card{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all var(--t)}
+    .tmpl-card:hover{border-color:rgba(201,168,76,.4)}
+    .tmpl-card.active{border-color:var(--gold);background:rgba(201,168,76,.08)}
+    .tmpl-thumb{width:36px;height:48px;border-radius:3px;overflow:hidden;flex-shrink:0}
+    .tt-berlin{background:linear-gradient(90deg,#1a1a2e 40%,#fff 40%)}
+    .tt-paris{background:linear-gradient(180deg,#2c2c3a 30%,#fff 30%)}
+    .tt-london{background:#fff;border:1px solid #ddd}
+    .tmpl-info{flex:1}
+    .tmpl-name{font-size:.82rem;font-weight:600;color:var(--cream)}
+    .tmpl-desc{font-size:.68rem;color:var(--muted);margin-top:1px}
+    .tmpl-check{color:var(--gold);font-size:.85rem;opacity:0;transition:opacity var(--t)}
+    .tmpl-card.active .tmpl-check{opacity:1}
+
+    .color-swatches{display:flex;flex-wrap:wrap;gap:.5rem}
+    .cswatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all var(--t)}
+    .cswatch:hover{transform:scale(1.15)}
+    .cswatch.active{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+
+    .font-options{display:flex;flex-direction:column;gap:.5rem}
+    .font-opt{padding:.6rem .9rem;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:.85rem;color:var(--muted);transition:all var(--t)}
+    .font-opt:hover{border-color:rgba(201,168,76,.4);color:var(--cream)}
+    .font-opt.active{border-color:var(--gold);color:var(--gold)}
+
+    .toggle-row{display:flex;align-items:center;justify-content:space-between}
+    .toggle-label{font-size:.82rem;color:var(--muted)}
+    .toggle-switch{position:relative;width:40px;height:22px}
+    .toggle-switch input{opacity:0;width:0;height:0;position:absolute}
+    .toggle-track{position:absolute;inset:0;background:rgba(255,255,255,.1);border-radius:100px;cursor:pointer;transition:background var(--t)}
+    .toggle-track::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:all var(--t)}
+    .toggle-switch input:checked+.toggle-track{background:var(--gold)}
+    .toggle-switch input:checked+.toggle-track::after{transform:translateX(18px);background:var(--navy)}
+
+    .cust-actions{display:flex;flex-direction:column;gap:.6rem;margin-top:auto}
+    .btn-generate{background:var(--gold);color:var(--navy);border:none;padding:.7rem 1.5rem;border-radius:8px;font-family:'Jost',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;transition:all var(--t);display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%}
+    .btn-generate:hover{background:var(--gold-lt);transform:translateY(-1px)}
+    .btn-back{background:transparent;color:var(--muted);border:1px solid var(--border);padding:.65rem 1rem;border-radius:8px;font-family:'Jost',sans-serif;font-size:.82rem;cursor:pointer;transition:all var(--t);display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%}
+    .btn-back:hover{color:var(--cream);border-color:rgba(255,255,255,.2)}
+
+    .preview-pane{flex:1;background:#c2bebd;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;padding:2.5rem 1rem;position:relative;min-width:0}
+    .preview-toolbar{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 2rem;margin-bottom:1.5rem;box-sizing:border-box}
+    .preview-toolbar-left{font-size:.78rem;color:#777}
+    .btn-gen-top{background:var(--gold);color:var(--navy);border:none;padding:.6rem 1.5rem;border-radius:8px;font-family:'Jost',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;transition:all var(--t);display:flex;align-items:center;gap:.4rem}
+    .btn-gen-top:hover{background:var(--gold-lt)}
+
+    .cv-wrap{transform-origin:top left;transition:transform .15s ease;flex-shrink:0}
+
+    /* ── SCREEN 3: GENERATING ── */
+    #screen-generating{background:var(--navy);align-items:center;justify-content:center}
+    .gen-card{background:var(--navy-mid);border:1px solid var(--border);border-radius:16px;padding:3rem 2.5rem;text-align:center;max-width:460px;width:90%}
+    .gen-icon{font-size:3rem;margin-bottom:1.5rem;animation:spin 1.2s linear infinite;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .gen-title{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:700;margin-bottom:.5rem}
+    .gen-sub{font-size:.88rem;color:var(--muted);margin-bottom:2rem}
+    .gen-steps{display:flex;flex-direction:column;gap:.75rem;text-align:left}
+    .gen-step{display:flex;align-items:center;gap:.75rem;font-size:.85rem;color:var(--muted);transition:color var(--t)}
+    .gen-step.active{color:var(--cream)}
+    .gen-step.done{color:var(--success)}
+    .gen-step .si{font-size:1rem;width:24px;text-align:center;flex-shrink:0}
+    .gen-prog{height:3px;background:rgba(255,255,255,.08);border-radius:100px;margin-top:2rem;overflow:hidden}
+    .gen-prog-fill{height:100%;background:var(--gold);border-radius:100px;transition:width .4s ease;width:0%}
+
+    /* ── SCREEN 4: DOWNLOAD ── */
+    #screen-download{background:var(--navy);align-items:center;justify-content:center}
+    .dl-card{background:var(--navy-mid);border:1px solid var(--border);border-radius:16px;padding:3rem 2.5rem;text-align:center;max-width:500px;width:90%}
+    .dl-ring{width:80px;height:80px;border-radius:50%;background:rgba(76,175,110,.15);border:2px solid var(--success);display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem;font-size:2rem;animation:popIn .4s cubic-bezier(.175,.885,.32,1.275)}
+    @keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+    .dl-title{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:700;margin-bottom:.5rem}
+    .dl-sub{font-size:.88rem;color:var(--muted);margin-bottom:2rem}
+    .dl-actions{display:flex;flex-direction:column;gap:.75rem}
+    .btn-dl{background:var(--gold);color:var(--navy);border:none;padding:1rem 2rem;border-radius:10px;font-family:'Jost',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all var(--t);display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%}
+    .btn-dl:hover{background:var(--gold-lt);transform:translateY(-1px);box-shadow:0 8px 28px rgba(201,168,76,.3)}
+    .btn-dl-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);padding:.75rem 2rem;border-radius:10px;font-family:'Jost',sans-serif;font-size:.88rem;cursor:pointer;transition:all var(--t);width:100%}
+    .btn-dl-ghost:hover{color:var(--cream);border-color:rgba(255,255,255,.25)}
+    .dl-note{font-size:.75rem;color:var(--muted);margin-top:1.25rem;line-height:1.7;background:rgba(255,255,255,.04);border-radius:8px;padding:.9rem 1rem;text-align:left}
+    .dl-note strong{color:var(--cream)}
+
+    /* ══ CV TEMPLATES ══ */
+    /* BERLIN */
+    .cv-berlin{width:210mm;min-height:297mm;display:grid;grid-template-columns:68mm 1fr;background:#fff;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.4);font-family:'Jost',sans-serif;font-size:10pt;color:#1a1a2e}
+    .cv-berlin .csb{background:var(--ad,#1a1a2e);padding:10mm 7mm;display:flex;flex-direction:column;gap:6mm;color:#e8e4dd}
+    .cv-berlin .pw{display:flex;justify-content:center;padding-top:3mm}
+    .cv-berlin .cv-photo{width:36mm;height:36mm;border-radius:50%;object-fit:cover;border:2.5pt solid var(--ac,#c9a84c);display:block}
+    .cv-berlin .pph{width:36mm;height:36mm;border-radius:50%;background:linear-gradient(145deg,#2d2d50,#3a3a6b);border:2.5pt solid var(--ac,#c9a84c);display:flex;align-items:center;justify-content:center}
+    .cv-berlin .pph svg{width:18mm;height:18mm;opacity:.35}
+    .cv-berlin .sbl{font-size:6pt;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--ac,#c9a84c);border-bottom:.5pt solid rgba(201,168,76,.3);padding-bottom:1.5mm;margin-bottom:2.5mm}
+    .cv-berlin .ci{display:flex;align-items:flex-start;gap:2mm;font-size:7pt;line-height:1.45;color:#b8b4ae;margin-bottom:1.5mm}
+    .cv-berlin .cic{color:var(--ac,#c9a84c);flex-shrink:0;margin-top:.5pt}
+    .cv-berlin .skr{margin-bottom:2.5mm}
+    .cv-berlin .skl{font-size:7pt;color:#b8b4ae;margin-bottom:1mm}
+    .cv-berlin .skb{height:1.5mm;background:rgba(255,255,255,.1);border-radius:1mm;overflow:hidden}
+    .cv-berlin .skf{height:100%;background:linear-gradient(90deg,var(--ac,#c9a84c),var(--acl,#e2c47a));border-radius:1mm}
+    .cv-berlin .lr{display:flex;align-items:center;justify-content:space-between;margin-bottom:2mm}
+    .cv-berlin .ln{font-size:7pt;color:#b8b4ae}
+    .cv-berlin .ld{display:flex;gap:1mm}
+    .cv-berlin .ldot{width:2.5mm;height:2.5mm;border-radius:50%;background:rgba(255,255,255,.15)}
+    .cv-berlin .ldot.on{background:var(--ac,#c9a84c)}
+    .cv-berlin .sbt{font-size:7pt;color:#b8b4ae;line-height:1.6}
+    .cv-berlin .cmain{padding:10mm 9mm 10mm 8mm;display:flex;flex-direction:column;gap:5.5mm}
+    .cv-berlin .nb{border-bottom:.5pt solid #e0dbd0;padding-bottom:5mm}
+    .cv-berlin .cvn{font-size:26pt;font-weight:700;color:#1a1a2e;line-height:1;letter-spacing:-.02em}
+    .cv-berlin .cvt{font-size:9pt;font-weight:300;color:#888;letter-spacing:.1em;text-transform:uppercase;margin-top:1.5mm}
+    .cv-berlin .sh{display:flex;align-items:center;gap:2.5mm;margin-bottom:3mm}
+    .cv-berlin .sd{width:3mm;height:3mm;background:var(--ac,#c9a84c);border-radius:50%;flex-shrink:0}
+    .cv-berlin .st{font-size:7pt;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#1a1a2e}
+    .cv-berlin .sr{flex:1;height:.5pt;background:#e0dbd0}
+    .cv-berlin .pt{font-size:8pt;color:#444;line-height:1.75}
+    .cv-berlin .ee{display:grid;grid-template-columns:22mm 1fr;gap:3mm;margin-bottom:4mm}
+    .cv-berlin .ed{font-size:7pt;color:#888;line-height:1.5}
+    .cv-berlin .et{font-size:9.5pt;font-weight:700;color:#1a1a2e}
+    .cv-berlin .eo{font-size:8pt;color:var(--ac,#c9a84c);margin-bottom:1.5mm}
+    .cv-berlin .el{padding-left:3.5mm;list-style:disc}
+    .cv-berlin .el li{font-size:7.5pt;color:#444;line-height:1.65;margin-bottom:.5mm}
+    .cv-berlin .edue{display:grid;grid-template-columns:22mm 1fr;gap:3mm;margin-bottom:3mm}
+    .cv-berlin .edud{font-size:7pt;color:#888}
+    .cv-berlin .edd{font-size:9pt;font-weight:700;color:#1a1a2e}
+    .cv-berlin .eds{font-size:8pt;color:var(--ac,#c9a84c)}
+    .cv-berlin .edn{font-size:7pt;color:#777;margin-top:.5mm}
+    .cv-berlin .cg{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 4mm}
+    .cv-berlin .cgi{font-size:7.5pt;color:#555}
+    .cv-berlin .cgy{color:#aaa}
+
+    /* PARIS */
+    .cv-paris{width:210mm;min-height:297mm;background:#fff;box-shadow:0 20px 70px rgba(0,0,0,.4);font-family:'Jost',sans-serif;font-size:10pt;color:#2c2c3a;overflow:hidden}
+    .cv-paris .ph{background:var(--ad,#2c2c3a);padding:10mm 12mm 8mm;display:flex;align-items:center;gap:8mm}
+    .cv-paris .cv-photo{width:28mm;height:28mm;border-radius:50%;object-fit:cover;border:2pt solid var(--ac,#d4a843);flex-shrink:0}
+    .cv-paris .pph{width:28mm;height:28mm;border-radius:50%;background:rgba(255,255,255,.1);border:2pt solid var(--ac,#d4a843);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .cv-paris .pph svg{width:14mm;height:14mm;opacity:.3}
+    .cv-paris .cvn{font-size:24pt;font-weight:700;color:#fff;line-height:1;letter-spacing:-.02em}
+    .cv-paris .cvt{font-size:9pt;color:var(--ac,#d4a843);letter-spacing:.12em;text-transform:uppercase;margin-top:1.5mm}
+    .cv-paris .pcs{display:flex;flex-wrap:wrap;gap:1.5mm 5mm;margin-top:2.5mm}
+    .cv-paris .pcs span{font-size:7pt;color:rgba(255,255,255,.6)}
+    .cv-paris .pb{display:grid;grid-template-columns:1fr 58mm}
+    .cv-paris .pm{padding:8mm 8mm 8mm 12mm}
+    .cv-paris .pa{padding:8mm 8mm 8mm 6mm;background:#f8f5f0;border-left:1px solid #e8e3da}
+    .cv-paris .st{font-size:6.5pt;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--ac,#d4a843);border-bottom:1pt solid var(--ac,#d4a843);padding-bottom:1.5mm;margin-bottom:3mm}
+    .cv-paris .pt{font-size:8pt;color:#555;line-height:1.75;margin-bottom:5mm}
+    .cv-paris .xe{margin-bottom:4.5mm}
+    .cv-paris .xeh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.5mm}
+    .cv-paris .xt{font-size:9pt;font-weight:700;color:#2c2c3a}
+    .cv-paris .xd{font-size:7pt;color:#aaa}
+    .cv-paris .xo{font-size:8pt;color:var(--ac,#d4a843);margin-bottom:1.5mm}
+    .cv-paris .xl{padding-left:3mm;list-style:disc}
+    .cv-paris .xl li{font-size:7.5pt;color:#555;line-height:1.65;margin-bottom:.4mm}
+    .cv-paris .al{font-size:6pt;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ac,#d4a843);border-bottom:.5pt solid var(--ac,#d4a843);padding-bottom:1mm;margin-bottom:2.5mm}
+    .cv-paris .as{margin-bottom:5mm}
+    .cv-paris .skr{margin-bottom:2mm}
+    .cv-paris .skl{font-size:7pt;color:#555;margin-bottom:.75mm}
+    .cv-paris .skb{height:1.5mm;background:#e0dbd0;border-radius:1mm;overflow:hidden}
+    .cv-paris .skf{height:100%;background:var(--ac,#d4a843);border-radius:1mm}
+    .cv-paris .lr{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5mm}
+    .cv-paris .ln{font-size:7pt;color:#555}
+    .cv-paris .ll{font-size:6.5pt;color:#aaa}
+    .cv-paris .edue{margin-bottom:3mm}
+    .cv-paris .edd{font-size:8pt;font-weight:700;color:#2c2c3a}
+    .cv-paris .eds{font-size:7.5pt;color:var(--ac,#d4a843)}
+    .cv-paris .edn{font-size:7pt;color:#777}
+
+    /* LONDON */
+    .cv-london{width:210mm;min-height:297mm;background:#fff;box-shadow:0 20px 70px rgba(0,0,0,.4);font-family:'Jost',sans-serif;font-size:10pt;color:#1a1a2e;padding:12mm 14mm}
+    .cv-london .lh{display:flex;align-items:center;gap:6mm;border-bottom:2pt solid var(--ad,#1a1a2e);padding-bottom:6mm;margin-bottom:6mm}
+    .cv-london .cv-photo{width:22mm;height:22mm;border-radius:4px;object-fit:cover;border:1pt solid #ddd}
+    .cv-london .pph{width:22mm;height:22mm;border-radius:4px;background:#eee;display:flex;align-items:center;justify-content:center}
+    .cv-london .pph svg{width:12mm;height:12mm;opacity:.25}
+    .cv-london .cvn{font-size:22pt;font-weight:700;color:var(--ad,#1a1a2e);line-height:1}
+    .cv-london .cvt{font-size:9pt;color:#888;letter-spacing:.05em;margin-top:1mm}
+    .cv-london .lcs{display:flex;flex-wrap:wrap;gap:1mm 4mm;margin-top:1.5mm}
+    .cv-london .lci{font-size:7pt;color:#666}
+    .cv-london .lb{display:grid;grid-template-columns:1fr 50mm;gap:8mm}
+    .cv-london .st{font-size:6.5pt;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ad,#1a1a2e);border-bottom:1pt solid var(--ad,#1a1a2e);padding-bottom:1mm;margin-bottom:3mm}
+    .cv-london .pt{font-size:8pt;color:#444;line-height:1.75;margin-bottom:5mm}
+    .cv-london .xe{margin-bottom:4mm}
+    .cv-london .xeh{display:flex;justify-content:space-between;align-items:baseline}
+    .cv-london .xt{font-size:9pt;font-weight:700;color:#1a1a2e}
+    .cv-london .xd{font-size:7pt;color:#aaa}
+    .cv-london .xo{font-size:8pt;color:#666;margin-bottom:1.5mm}
+    .cv-london .xl{padding-left:3mm;list-style:disc}
+    .cv-london .xl li{font-size:7.5pt;color:#555;line-height:1.65;margin-bottom:.4mm}
+    .cv-london .as{margin-bottom:5mm}
+    .cv-london .al{font-size:6.5pt;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ad,#1a1a2e);border-bottom:1pt solid var(--ad,#1a1a2e);padding-bottom:1mm;margin-bottom:2.5mm}
+    .cv-london .skr{margin-bottom:2mm}
+    .cv-london .skl{font-size:7pt;color:#555;margin-bottom:.75mm}
+    .cv-london .skb{height:1.5mm;background:#eee;border-radius:1mm;overflow:hidden}
+    .cv-london .skf{height:100%;background:var(--ad,#1a1a2e);border-radius:1mm}
+    .cv-london .lr{display:flex;justify-content:space-between;margin-bottom:1.5mm}
+    .cv-london .ln{font-size:7pt;color:#555}
+    .cv-london .ll{font-size:6.5pt;color:#aaa}
+    .cv-london .edue{margin-bottom:2.5mm}
+    .cv-london .edd{font-size:8.5pt;font-weight:700;color:#1a1a2e}
+    .cv-london .eds{font-size:7.5pt;color:#666}
+    .cv-london .edn{font-size:7pt;color:#999}
+
+    /* PRINT */
+
+    /* Overlays — always hidden until .open, regardless of screen size */
+    .mob-cv-overlay,.mob-gen-overlay{display:none}
+    .mob-cv-overlay.open,.mob-gen-overlay.open{display:flex}
+
+    /* ══════════════════════════════════
+       MOBILE LAYOUT (≤768px)
+       Completely separate UX:
+       - Bottom tab bar navigation
+       - Single-section scrolling cards
+       - Full-screen CV preview toggle
+       - Large tap targets throughout
+    ══════════════════════════════════ */
+    @media(max-width:768px){
+
+      /* Hide desktop-only elements */
+      .progress-track{display:none}
+      #screen-form,#screen-preview,#screen-generating,#screen-download{display:none!important}
+
+      /* Mobile shell — always visible */
+      .mob-shell{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--navy);overflow:hidden}
+
+      /* Mobile top bar */
+      .mob-topbar{height:52px;background:var(--navy-mid);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;flex-shrink:0;position:relative;z-index:50}
+      .mob-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.05rem;color:var(--cream);text-decoration:none}
+      .mob-logo span{color:var(--gold)}
+      .mob-preview-btn{background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.3);color:var(--gold);padding:.4rem .85rem;border-radius:20px;font-family:'Jost',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.05em;cursor:pointer;display:flex;align-items:center;gap:.35rem;transition:all var(--t)}
+      .mob-preview-btn:active{background:rgba(201,168,76,.2)}
+
+      /* Mobile content area */
+      .mob-content{flex:1;overflow:hidden;position:relative}
+
+      /* Mobile tab panels */
+      .mob-panel{position:absolute;inset:0;overflow-y:auto;padding:1rem 1rem 5rem;display:none;-webkit-overflow-scrolling:touch}
+      .mob-panel.active{display:block}
+
+      /* Section heading inside panel */
+      .mob-sec-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;color:var(--cream);margin-bottom:.25rem}
+      .mob-sec-sub{font-size:.78rem;color:var(--muted);margin-bottom:1.5rem}
+
+      /* Card wrapper */
+      .mob-card{background:var(--navy-mid);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+
+      /* Larger inputs for touch */
+      .mob-panel .fg input,.mob-panel .fg textarea,.mob-panel .fg select{padding:.85rem 1rem;font-size:1rem;border-radius:8px;-webkit-appearance:none}
+      .mob-panel .fg label{font-size:.7rem;margin-bottom:.5rem}
+      .mob-panel .form-row,.mob-panel .form-row-3{grid-template-columns:1fr;gap:.75rem}
+
+      /* Mobile photo upload */
+      .mob-photo-zone{border:2px dashed rgba(201,168,76,.3);border-radius:12px;padding:1.5rem;text-align:center;cursor:pointer;position:relative;background:rgba(255,255,255,.02);margin-bottom:1rem}
+      .mob-photo-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:none;background:none;padding:0}
+      .mob-photo-thumb{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);margin:0 auto .5rem;display:none}
+      .mob-photo-icon{font-size:2.2rem;margin-bottom:.4rem}
+      .mob-photo-text{font-size:.82rem;color:var(--muted)}
+
+      /* Dynamic items on mobile */
+      .mob-dyn-item{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:1.1rem;margin-bottom:.75rem}
+      .mob-dyn-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+      .mob-dyn-label{font-size:.8rem;font-weight:700;color:var(--gold)}
+      .mob-dyn-remove{background:rgba(224,85,85,.1);border:1px solid rgba(224,85,85,.2);color:#ff8080;padding:.3rem .65rem;border-radius:6px;font-size:.72rem;font-weight:600;cursor:pointer}
+
+      .mob-add-btn{width:100%;padding:.85rem;background:rgba(201,168,76,.07);border:1.5px dashed rgba(201,168,76,.35);border-radius:10px;color:var(--gold);font-family:'Jost',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.4rem;margin-top:.5rem;-webkit-tap-highlight-color:transparent}
+
+      /* Skill dots — larger on mobile */
+      .mob-sdots{display:flex;gap:8px;margin-top:.6rem}
+      .mob-sdot{width:24px;height:24px;border-radius:50%;border:2px solid rgba(201,168,76,.35);cursor:pointer;background:transparent;padding:0;flex-shrink:0;transition:all var(--t);-webkit-tap-highlight-color:transparent}
+      .mob-sdot.on{background:var(--gold);border-color:var(--gold)}
+
+      /* Customise panel swatches */
+      .mob-swatches{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.5rem}
+      .mob-swatch{width:36px;height:36px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all var(--t);-webkit-tap-highlight-color:transparent}
+      .mob-swatch.active{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+
+      .mob-font-row{display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem}
+      .mob-font-opt{padding:.75rem 1rem;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:.88rem;color:var(--muted);transition:all var(--t)}
+      .mob-font-opt.active{border-color:var(--gold);color:var(--gold)}
+
+      .mob-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:.5rem 0}
+      .mob-toggle-label{font-size:.88rem;color:var(--muted)}
+
+      /* Bottom tab bar */
+      .mob-tabbar{height:64px;height:calc(64px + env(safe-area-inset-bottom));background:var(--navy-mid);border-top:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-around;padding-top:8px;padding-bottom:env(safe-area-inset-bottom);flex-shrink:0;z-index:50}
+      .mob-tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:.3rem .5rem;border:none;background:none;cursor:pointer;color:var(--muted);transition:color var(--t);flex:1;-webkit-tap-highlight-color:transparent;min-width:0}
+      .mob-tab-icon{font-size:1.3rem;line-height:1}
+      .mob-tab-label{font-size:.6rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+      .mob-tab.active{color:var(--gold)}
+      .mob-tab-badge{position:relative}
+      .mob-tab-badge::after{content:'';position:absolute;top:-2px;right:-4px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+
+      /* Download tab CTA */
+      .mob-dl-tab{background:var(--gold)!important;border-radius:12px;color:var(--navy)!important;padding:.4rem .8rem!important}
+      .mob-dl-tab .mob-tab-label{color:var(--navy)!important}
+
+      /* Full-screen CV preview overlay */
+      .mob-cv-overlay{position:fixed;inset:0;z-index:300;background:#b8b4b2;display:none;flex-direction:column}
+      .mob-cv-overlay.open{display:flex}
+      .mob-cv-overlay-bar{height:52px;background:var(--navy-mid);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;flex-shrink:0}
+      .mob-cv-overlay-title{font-size:.85rem;font-weight:600;color:var(--cream)}
+      .mob-cv-close{background:rgba(255,255,255,.08);border:none;color:var(--cream);padding:.4rem .9rem;border-radius:20px;font-family:'Jost',sans-serif;font-size:.75rem;font-weight:600;cursor:pointer}
+      .mob-cv-scroll{flex:1;overflow-y:auto;display:flex;justify-content:center;padding:1.5rem 1rem;-webkit-overflow-scrolling:touch}
+      .mob-cv-wrap{transform-origin:top center}
+      .mob-cv-dl-bar{padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom));background:var(--navy-mid);border-top:1px solid var(--border);flex-shrink:0}
+      .mob-cv-dl-btn{width:100%;padding:1rem;background:var(--gold);color:var(--navy);border:none;border-radius:10px;font-family:'Jost',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;-webkit-tap-highlight-color:transparent}
+
+      /* Generating overlay */
+      .mob-gen-overlay{position:fixed;inset:0;z-index:400;background:var(--navy);display:none;flex-direction:column;align-items:center;justify-content:center}
+      .mob-gen-overlay.open{display:flex}
+
+      /* Validation banner */
+      .mob-val-banner{background:rgba(224,85,85,.12);border:1px solid var(--danger);border-radius:8px;padding:.85rem 1rem;color:#ff8080;font-size:.82rem;margin-bottom:1rem;display:none;align-items:center;gap:.6rem}
+      .mob-val-banner.show{display:flex}
+
+      /* Template cards — full width with mini preview */
+      .mob-tmpl-card{display:flex;align-items:center;gap:.9rem;background:rgba(255,255,255,.04);border:1.5px solid var(--border);border-radius:12px;padding:.85rem;margin-bottom:.65rem;cursor:pointer;transition:all var(--t);-webkit-tap-highlight-color:transparent}
+      .mob-tmpl-card:active{transform:scale(.98)}
+      .mob-tmpl-card.active{border-color:var(--gold);background:rgba(201,168,76,.08)}
+      .mob-tmpl-preview{width:72px;height:52px;border-radius:6px;overflow:hidden;flex-shrink:0;border:1px solid rgba(0,0,0,.15)}
+      .mob-tmpl-info{flex:1;min-width:0}
+      .mob-tmpl-name{font-size:.88rem;font-weight:700;color:var(--cream);display:flex;align-items:center;gap:.4rem}
+      .mob-tmpl-badge{font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:var(--navy);padding:.1rem .35rem;border-radius:100px}
+      .mob-tmpl-desc{font-size:.72rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .mob-tmpl-tick{color:var(--gold);font-size:1.1rem;opacity:0;transition:opacity var(--t);flex-shrink:0}
+      .mob-tmpl-card.active .mob-tmpl-tick{opacity:1}
+
+      /* Generate button */
+      .mob-generate-btn{width:100%;margin-top:1rem;padding:1.05rem;background:var(--gold);color:var(--navy);border:none;border-radius:12px;font-family:'Jost',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;-webkit-tap-highlight-color:transparent;transition:all var(--t)}
+      .mob-generate-btn:active{transform:scale(.97);background:var(--gold-lt)}
+    }
+
+    /* Hide mobile shell on desktop */
+    @media(min-width:769px){
+      .mob-shell{display:none!important}
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <a href="index.html" class="topbar-logo">europin<span>.click</span></a>
+  <nav class="progress-track">
+    <div class="prog-node active" id="pn1"><span class="num">1</span> Fill Details</div>
+    <div class="prog-line" id="pl1"></div>
+    <div class="prog-node" id="pn2"><span class="num">2</span> Customise</div>
+    <div class="prog-line" id="pl2"></div>
+    <div class="prog-node" id="pn3"><span class="num">3</span> Generate</div>
+    <div class="prog-line" id="pl3"></div>
+    <div class="prog-node" id="pn4"><span class="num">4</span> Download</div>
+  </nav>
+</header>
+
+<!-- ═══════════════════════════════════
+     SCREEN 1 — FORM
+═══════════════════════════════════ -->
+<div id="screen-form" class="screen active">
+  <div class="form-header">
+    <h1>Build Your European CV</h1>
+    <p>Fill in your details — everything updates live in the preview</p>
+  </div>
+  <div class="form-body">
+
+    <div id="val-banner" class="val-banner">⚠ &nbsp;<span>Please fill in your <strong>Name</strong>, <strong>Email</strong>, and <strong>Professional Title</strong> before continuing.</span></div>
+
+    <!-- PERSONAL -->
+    <div class="form-section">
+      <div class="form-section-head open" onclick="toggleSec(this)">
+        <div class="form-section-title"><span class="section-icon">👤</span> Personal Details</div>
+        <span class="section-chevron open">▼</span>
+      </div>
+      <div class="form-section-body open">
+        <div class="photo-zone">
+          <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)">
+          <img id="photoPreview" class="photo-preview" src="" alt="">
+          <div id="photoIcon" class="photo-zone-icon">📷</div>
+          <div class="photo-zone-text">Upload profile photo · JPG or PNG<br><small style="opacity:.6">Standard for German & French CVs</small></div>
+        </div>
+        <div style="margin-top:1.2rem"></div>
+        <div class="form-row">
+          <div class="fg"><label>Full Name *</label><input id="f-name" placeholder="Maria Schmidt" oninput="liveRender()"><div class="err-msg">Required</div></div>
+          <div class="fg"><label>Professional Title *</label><input id="f-title" placeholder="Senior Product Manager" oninput="liveRender()"><div class="err-msg">Required</div></div>
+        </div>
+        <div class="fg"><label>Professional Summary</label><textarea id="f-summary" rows="4" placeholder="Results-driven professional with X years of experience across European markets…" oninput="liveRender()"></textarea></div>
+        <div class="form-row-3">
+          <div class="fg"><label>Email *</label><input id="f-email" type="email" placeholder="maria@email.com" oninput="liveRender()"><div class="err-msg">Required</div></div>
+          <div class="fg"><label>Phone</label><input id="f-phone" placeholder="+49 171 234 5678" oninput="liveRender()"></div>
+          <div class="fg"><label>Location</label><input id="f-location" placeholder="Berlin, Germany" oninput="liveRender()"></div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>LinkedIn</label><input id="f-linkedin" placeholder="linkedin.com/in/username" oninput="liveRender()"></div>
+          <div class="fg"><label>Website</label><input id="f-website" placeholder="portfolio.com" oninput="liveRender()"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPERIENCE -->
+    <div class="form-section">
+      <div class="form-section-head" onclick="toggleSec(this)">
+        <div class="form-section-title"><span class="section-icon">💼</span> Work Experience</div>
+        <span class="section-chevron">▼</span>
+      </div>
+      <div class="form-section-body">
+        <div class="dyn-list" id="exp-list"></div>
+        <button class="add-btn" onclick="addExp()">+ Add Position</button>
+      </div>
+    </div>
+
+    <!-- EDUCATION -->
+    <div class="form-section">
+      <div class="form-section-head" onclick="toggleSec(this)">
+        <div class="form-section-title"><span class="section-icon">🎓</span> Education</div>
+        <span class="section-chevron">▼</span>
+      </div>
+      <div class="form-section-body">
+        <div class="dyn-list" id="edu-list"></div>
+        <button class="add-btn" onclick="addEdu()">+ Add Qualification</button>
+      </div>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="form-section">
+      <div class="form-section-head" onclick="toggleSec(this)">
+        <div class="form-section-title"><span class="section-icon">⚡</span> Skills & Languages</div>
+        <span class="section-chevron">▼</span>
+      </div>
+      <div class="form-section-body">
+        <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem">Skills</div>
+        <div class="dyn-list" id="skills-list"></div>
+        <button class="add-btn" onclick="addSkill()" style="margin-bottom:1.5rem">+ Add Skill</button>
+        <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem;margin-top:.25rem">Languages</div>
+        <div class="dyn-list" id="lang-list"></div>
+        <button class="add-btn" onclick="addLang()">+ Add Language</button>
+      </div>
+    </div>
+
+    <!-- EXTRAS -->
+    <div class="form-section">
+      <div class="form-section-head" onclick="toggleSec(this)">
+        <div class="form-section-title"><span class="section-icon">🏆</span> Certificates & Interests</div>
+        <span class="section-chevron">▼</span>
+      </div>
+      <div class="form-section-body">
+        <div class="dyn-list" id="cert-list"></div>
+        <button class="add-btn" onclick="addCert()" style="margin-bottom:1.5rem">+ Add Certificate</button>
+        <div class="fg"><label>Interests / Hobbies</label><textarea id="f-interests" rows="2" placeholder="Product Innovation · UX Research · Hiking" oninput="liveRender()"></textarea></div>
+      </div>
+    </div>
+
+    <div class="form-cta">
+      <button class="btn-primary" onclick="goPreview()">
+        Preview My CV
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN 2 — PREVIEW + CUSTOMIZER
+═══════════════════════════════════ -->
+<div id="screen-preview" class="screen">
+  <aside class="customizer">
+    <div>
+      <div class="cust-title">Template</div>
+      <div class="tmpl-cards">
+        <div class="tmpl-card active" onclick="setTmpl('berlin',this)">
+          <div class="tmpl-thumb tt-berlin"></div>
+          <div class="tmpl-info"><div class="tmpl-name">Berlin</div><div class="tmpl-desc">German Lebenslauf</div></div>
+          <span class="tmpl-check">✓</span>
+        </div>
+        <div class="tmpl-card" onclick="setTmpl('paris',this)">
+          <div class="tmpl-thumb tt-paris"></div>
+          <div class="tmpl-info"><div class="tmpl-name">Paris</div><div class="tmpl-desc">French CV style</div></div>
+          <span class="tmpl-check">✓</span>
+        </div>
+        <div class="tmpl-card" onclick="setTmpl('london',this)">
+          <div class="tmpl-thumb tt-london"></div>
+          <div class="tmpl-info"><div class="tmpl-name">London</div><div class="tmpl-desc">British minimal</div></div>
+          <span class="tmpl-check">✓</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cust-title">Accent Colour</div>
+      <div class="color-swatches">
+        <div class="cswatch active" style="background:#c9a84c" data-a="#c9a84c" data-al="#e2c47a" data-d="#1a1a2e" onclick="setColor(this)" title="Gold"></div>
+        <div class="cswatch" style="background:#003399" data-a="#003399" data-al="#2955c4" data-d="#001a66" onclick="setColor(this)" title="EU Blue"></div>
+        <div class="cswatch" style="background:#1a6b3c" data-a="#1a6b3c" data-al="#2a9a5a" data-d="#0f3d22" onclick="setColor(this)" title="Forest"></div>
+        <div class="cswatch" style="background:#8b3a3a" data-a="#8b3a3a" data-al="#b05252" data-d="#4a1515" onclick="setColor(this)" title="Burgundy"></div>
+        <div class="cswatch" style="background:#2c5282" data-a="#2c5282" data-al="#3a71b8" data-d="#1a2e4a" onclick="setColor(this)" title="Navy"></div>
+        <div class="cswatch" style="background:#555" data-a="#555555" data-al="#777777" data-d="#222222" onclick="setColor(this)" title="Slate"></div>
+        <div class="cswatch" style="background:#7c3aed" data-a="#7c3aed" data-al="#9f67f7" data-d="#3b1a7a" onclick="setColor(this)" title="Violet"></div>
+        <div class="cswatch" style="background:#b5480f" data-a="#b5480f" data-al="#d96317" data-d="#5c2005" onclick="setColor(this)" title="Terracotta"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cust-title">Heading Font</div>
+      <div class="font-options">
+        <div class="font-opt active" style="font-family:'Cormorant Garamond',serif" onclick="setFont('Cormorant Garamond',this)">Cormorant Garamond</div>
+        <div class="font-opt" style="font-family:Georgia,serif" onclick="setFont('Georgia',this)">Georgia</div>
+        <div class="font-opt" style="font-family:'Jost',sans-serif" onclick="setFont('Jost',this)">Jost Sans</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cust-title">Options</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Show Profile Photo</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="tog-photo" checked onchange="liveRender()">
+          <div class="toggle-track"></div>
+        </label>
+      </div>
+    </div>
+
+    <div class="cust-actions">
+      <button class="btn-generate" onclick="goGenerate()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Generate PDF
+      </button>
+      <button class="btn-back" onclick="goTo('form')">← Edit Details</button>
+    </div>
+  </aside>
+
+  <div class="preview-pane" id="previewPane">
+    <div class="preview-toolbar">
+      <span class="preview-toolbar-left">Live preview · <span id="tmplLabel">Berlin Template</span></span>
+      <button class="btn-gen-top" onclick="goGenerate()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Generate PDF
+      </button>
+    </div>
+    <div class="cv-wrap" id="cvWrap"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN 3 — GENERATING
+═══════════════════════════════════ -->
+<div id="screen-generating" class="screen">
+  <div style="display:flex;flex:1;align-items:center;justify-content:center">
+  <div class="gen-card">
+    <div class="gen-icon">⚙</div>
+    <div class="gen-title">Rendering Your CV</div>
+    <div class="gen-sub">Composing a pixel-perfect A4 layout…</div>
+    <div class="gen-steps">
+      <div class="gen-step" id="gs1"><span class="si">🔍</span> Validating content & data</div>
+      <div class="gen-step" id="gs2"><span class="si">🎨</span> Applying template & colours</div>
+      <div class="gen-step" id="gs3"><span class="si">📐</span> Composing A4 layout</div>
+      <div class="gen-step" id="gs4"><span class="si">✅</span> Preparing print engine</div>
+    </div>
+    <div class="gen-prog"><div class="gen-prog-fill" id="genFill"></div></div>
+  </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN 4 — DOWNLOAD
+═══════════════════════════════════ -->
+<div id="screen-download" class="screen">
+  <div style="display:flex;flex:1;align-items:center;justify-content:center">
+  <div class="dl-card">
+    <div class="dl-ring">✓</div>
+    <div class="dl-title">Your CV is Ready</div>
+    <div class="dl-sub">ATS-optimised · GDPR compliant · A4 format</div>
+    <div class="dl-actions">
+      <button class="btn-dl" onclick="doPrint()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Save as PDF
+      </button>
+      <button class="btn-dl-ghost" onclick="goTo('preview')">← Back to Preview</button>
+      <button class="btn-dl-ghost" onclick="startOver()">Start a New CV</button>
+    </div>
+    <div class="dl-note">
+      In the print dialog:<br>
+      📄 <strong>Paper size → A4</strong> &nbsp;|&nbsp; 📏 <strong>Margins → None</strong> &nbsp;|&nbsp; 🎨 <strong>Background graphics → ON</strong><br>
+      Then click <strong>Save as PDF</strong> or choose your printer.
+    </div>
+  </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+const S = {
+  photo:null, name:'', title:'', summary:'',
+  email:'', phone:'', location:'', linkedin:'', website:'', interests:'',
+  template:'berlin', accent:'#c9a84c', accentLt:'#e2c47a', accentDark:'#1a1a2e',
+  headingFont:'Cormorant Garamond', showPhoto:true,
+  experience:[], education:[], skills:[], languages:[], certificates:[]
+};
+
+/* ══ DEVICE DETECT ══ */
+function isMobile(){return window.innerWidth<=768}
+
+/* ══ NAVIGATION ══ */
+const STEP = {form:1,preview:2,generating:3,download:4};
+function goTo(s) {
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  updateProgress(STEP[s]||1);
+}
+function updateProgress(n) {
+  for(let i=1;i<=4;i++){
+    const nd=document.getElementById('pn'+i), ln=document.getElementById('pl'+i);
+    nd.classList.remove('active','done');
+    if(i<n){nd.classList.add('done'); nd.querySelector('.num').textContent='✓';}
+    else if(i===n){nd.classList.add('active'); nd.querySelector('.num').textContent=i;}
+    else{nd.querySelector('.num').textContent=i;}
+    if(ln) ln.classList.toggle('done',i<n);
+  }
+}
+
+/* ══ SECTION ACCORDION ══ */
+function toggleSec(head){
+  const body=head.nextElementSibling, ch=head.querySelector('.section-chevron');
+  const open=!body.classList.contains('open');
+  body.classList.toggle('open',open);
+  head.classList.toggle('open',open);
+  ch.classList.toggle('open',open);
+}
+
+/* ══ PHOTO ══ */
+function handlePhoto(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    S.photo=ev.target.result;
+    const p=document.getElementById('photoPreview');
+    p.src=S.photo; p.style.display='block';
+    document.getElementById('photoIcon').style.display='none';
+    liveRender();
+  };
+  r.readAsDataURL(f);
+}
+
+/* ══ DYNAMIC LISTS ══ */
+function addExp(){S.experience.push({id:Date.now(),title:'',org:'',from:'',to:'',desc:''});renderExp();liveRender()}
+function removeExp(id){S.experience=S.experience.filter(e=>e.id!==id);renderExp();liveRender()}
+function renderExp(){
+  document.getElementById('exp-list').innerHTML=S.experience.map((e,i)=>`
+    <div class="dyn-item">
+      <div class="dyn-item-head"><span class="dyn-item-label">${e.title||'Position '+(i+1)}</span><button class="dyn-remove" onclick="removeExp(${e.id})">✕ Remove</button></div>
+      <div class="form-row">
+        <div class="fg"><label>Job Title</label><input value="${x(e.title)}" oninput="S.experience[${i}].title=this.value;renderExp();liveRender()" placeholder="Senior Product Manager"></div>
+        <div class="fg"><label>Company</label><input value="${x(e.org)}" oninput="S.experience[${i}].org=this.value;liveRender()" placeholder="Zalando SE · Berlin"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label>From</label><input value="${x(e.from)}" oninput="S.experience[${i}].from=this.value;liveRender()" placeholder="03/2021"></div>
+        <div class="fg"><label>To</label><input value="${x(e.to)}" oninput="S.experience[${i}].to=this.value;liveRender()" placeholder="Present"></div>
+      </div>
+      <div class="fg"><label>Key Responsibilities (one per line)</label><textarea oninput="S.experience[${i}].desc=this.value;liveRender()" placeholder="Led product strategy for checkout…">${x(e.desc)}</textarea></div>
+    </div>`).join('');
+}
+
+function addEdu(){S.education.push({id:Date.now(),degree:'',school:'',from:'',to:'',note:''});renderEdu();liveRender()}
+function removeEdu(id){S.education=S.education.filter(e=>e.id!==id);renderEdu();liveRender()}
+function renderEdu(){
+  document.getElementById('edu-list').innerHTML=S.education.map((e,i)=>`
+    <div class="dyn-item">
+      <div class="dyn-item-head"><span class="dyn-item-label">${e.degree||'Degree '+(i+1)}</span><button class="dyn-remove" onclick="removeEdu(${e.id})">✕ Remove</button></div>
+      <div class="form-row">
+        <div class="fg"><label>Degree</label><input value="${x(e.degree)}" oninput="S.education[${i}].degree=this.value;renderEdu();liveRender()" placeholder="M.Sc. Business Informatics"></div>
+        <div class="fg"><label>Institution</label><input value="${x(e.school)}" oninput="S.education[${i}].school=this.value;liveRender()" placeholder="TU Munich"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label>From</label><input value="${x(e.from)}" oninput="S.education[${i}].from=this.value;liveRender()" placeholder="2013"></div>
+        <div class="fg"><label>To</label><input value="${x(e.to)}" oninput="S.education[${i}].to=this.value;liveRender()" placeholder="2015"></div>
+      </div>
+      <div class="fg"><label>Grade / Notes</label><input value="${x(e.note)}" oninput="S.education[${i}].note=this.value;liveRender()" placeholder="1.4 (Sehr Gut)"></div>
+    </div>`).join('');
+}
+
+function addSkill(){S.skills.push({id:Date.now(),name:'',level:80});renderSkills();liveRender()}
+function removeSkill(id){S.skills=S.skills.filter(s=>s.id!==id);renderSkills();liveRender()}
+function setSkillLv(i,v){S.skills[i].level=v;renderSkills();liveRender()}
+function renderSkills(){
+  document.getElementById('skills-list').innerHTML=S.skills.map((s,i)=>`
+    <div class="dyn-item">
+      <div class="dyn-item-head"><span class="dyn-item-label">${s.name||'Skill '+(i+1)}</span><button class="dyn-remove" onclick="removeSkill(${s.id})">✕</button></div>
+      <div class="fg"><label>Skill Name</label><input value="${x(s.name)}" oninput="S.skills[${i}].name=this.value;renderSkills();liveRender()" placeholder="Product Management"></div>
+      <label style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Proficiency</label>
+      <div class="skill-level-row">
+        ${[20,40,60,80,100].map(v=>`<button class="sdot ${s.level>=v?'on':''}" onclick="setSkillLv(${i},${v})"></button>`).join('')}
+        <span style="font-size:.72rem;color:var(--muted);margin-left:4px">${s.level}%</span>
+      </div>
+    </div>`).join('');
+}
+
+function addLang(){S.languages.push({id:Date.now(),name:'',level:'B2'});renderLangs();liveRender()}
+function removeLang(id){S.languages=S.languages.filter(l=>l.id!==id);renderLangs();liveRender()}
+function renderLangs(){
+  document.getElementById('lang-list').innerHTML=S.languages.map((l,i)=>`
+    <div class="dyn-item">
+      <div class="dyn-item-head"><span class="dyn-item-label">${l.name||'Language '+(i+1)}</span><button class="dyn-remove" onclick="removeLang(${l.id})">✕</button></div>
+      <div class="form-row">
+        <div class="fg"><label>Language</label><input value="${x(l.name)}" oninput="S.languages[${i}].name=this.value;renderLangs();liveRender()" placeholder="German"></div>
+        <div class="fg"><label>Level</label><select onchange="S.languages[${i}].level=this.value;liveRender()">
+          ${['A1','A2','B1','B2','C1','C2','Native'].map(v=>`<option ${l.level===v?'selected':''}>${v}</option>`).join('')}
+        </select></div>
+      </div>
+    </div>`).join('');
+}
+
+function addCert(){S.certificates.push({id:Date.now(),name:'',year:''});renderCerts();liveRender()}
+function removeCert(id){S.certificates=S.certificates.filter(c=>c.id!==id);renderCerts();liveRender()}
+function renderCerts(){
+  document.getElementById('cert-list').innerHTML=S.certificates.map((c,i)=>`
+    <div class="dyn-item">
+      <div class="dyn-item-head"><span class="dyn-item-label">${c.name||'Certificate '+(i+1)}</span><button class="dyn-remove" onclick="removeCert(${c.id})">✕</button></div>
+      <div class="form-row">
+        <div class="fg"><label>Certificate Name</label><input value="${x(c.name)}" oninput="S.certificates[${i}].name=this.value;renderCerts();liveRender()" placeholder="AWS Solutions Architect"></div>
+        <div class="fg"><label>Year</label><input value="${x(c.year)}" oninput="S.certificates[${i}].year=this.value;liveRender()" placeholder="2023"></div>
+      </div>
+    </div>`).join('');
+}
+
+/* ══ CUSTOMIZER ══ */
+function setTmpl(t,el){
+  S.template=t;
+  document.querySelectorAll('.tmpl-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const names={berlin:'Berlin Template',paris:'Paris Template',london:'London Template'};
+  document.getElementById('tmplLabel').textContent=names[t];
+  liveRender();
+}
+function setColor(el){
+  S.accent=el.dataset.a; S.accentLt=el.dataset.al||el.dataset.a; S.accentDark=el.dataset.d||'#1a1a2e';
+  document.querySelectorAll('.cswatch').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active'); liveRender();
+}
+function setFont(f,el){
+  S.headingFont=f;
+  document.querySelectorAll('.font-opt').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active'); liveRender();
+}
+
+/* ══ VALIDATION & FLOW ══ */
+function validate(){
+  let ok=true;
+  ['f-name','f-email','f-title'].forEach(id=>{
+    const el=document.getElementById(id);
+    const empty=!el.value.trim();
+    el.classList.toggle('error',empty);
+    if(empty)ok=false;
+  });
+  return ok;
+}
+function readDesktopForm(){
+  S.name=document.getElementById('f-name').value;
+  S.title=document.getElementById('f-title').value;
+  S.summary=document.getElementById('f-summary').value;
+  S.email=document.getElementById('f-email').value;
+  S.phone=document.getElementById('f-phone').value;
+  S.location=document.getElementById('f-location').value;
+  S.linkedin=document.getElementById('f-linkedin').value;
+  S.website=document.getElementById('f-website').value;
+  S.interests=document.getElementById('f-interests').value;
+  S.showPhoto=document.getElementById('tog-photo').checked;
+}
+function liveRender(){if(!isMobile()){readDesktopForm();}renderCV();scaleCV()}
+function goPreview(){
+  readDesktopForm();
+  if(!validate()){
+    document.getElementById('val-banner').classList.add('show');
+    document.getElementById('f-name').scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  document.getElementById('val-banner').classList.remove('show');
+  liveRender(); goTo('preview');
+  // Re-scale after the screen becomes visible and has real dimensions
+  requestAnimationFrame(()=>requestAnimationFrame(scaleCV));
+}
+
+/* ══ GENERATE ANIMATION ══ */
+function goGenerate(){
+  goTo('generating');
+  const fill=document.getElementById('genFill');
+  const ids=['gs1','gs2','gs3','gs4'];
+  const pcts=[22,50,78,100];
+  ids.forEach(id=>document.getElementById(id).classList.remove('done','active'));
+  fill.style.width='0%';
+  let i=0;
+  function tick(){
+    if(i>0){document.getElementById(ids[i-1]).classList.remove('active');document.getElementById(ids[i-1]).classList.add('done')}
+    if(i<ids.length){
+      document.getElementById(ids[i]).classList.add('active');
+      fill.style.width=pcts[i]+'%'; i++;
+      setTimeout(tick,680);
+    } else {setTimeout(()=>goTo('download'),350)}
+  }
+  tick();
+}
+
+/* ══ PRINT ══ */
+/* ══ PDF DOWNLOAD — no OS print dialog ══ */
+function getFileName(){
+  const name=(S.name||'CV').trim().replace(/\s+/g,'_');
+  return name+'_Resume_Europin.pdf';
+}
+
+function setDlState(btn,loading){
+  if(!btn)return;
+  if(loading){btn.disabled=true;btn._orig=btn.innerHTML;btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Generating PDF…';}
+  else{btn.disabled=false;btn.innerHTML=btn._orig||btn.innerHTML;}
+}
+
+async function downloadCV(btnEl){
+  if(typeof html2canvas==='undefined'||typeof window.jspdf==='undefined'){
+    alert('PDF library still loading, please try again in a moment.');return;
+  }
+  setDlState(btnEl,true);
+
+  const A4W=794, A4H=1123;
+  const html=S.template==='berlin'?rBerlin():S.template==='paris'?rParis():rLondon();
+
+  const container=document.createElement('div');
+  container.style.cssText='position:fixed;left:-9999px;top:0;width:'+A4W+'px;overflow:visible;z-index:-999;background:#fff;';
+  container.innerHTML=html;
+  document.body.appendChild(container);
+
+  // Wait for fonts & images to settle
+  await new Promise(r=>setTimeout(r,200));
+
+  try{
+    const canvas=await html2canvas(container,{
+      scale:2, useCORS:true, allowTaint:true,
+      backgroundColor:'#ffffff',
+      width:A4W, windowWidth:A4W, logging:false,
+    });
+
+    const {jsPDF}=window.jspdf;
+    const pxPerMm=A4W/210;
+    const canvHmm=canvas.height/2/pxPerMm;
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+
+    const pageHmm=297;
+    let yMm=0, page=0;
+    while(yMm<canvHmm){
+      if(page>0)pdf.addPage();
+      const sliceTopPx=yMm*pxPerMm*2;
+      const sliceHmm=Math.min(pageHmm,canvHmm-yMm);
+      const sliceHpx=sliceHmm*pxPerMm*2;
+      const pc=document.createElement('canvas');
+      pc.width=canvas.width; pc.height=Math.ceil(sliceHpx);
+      const ctx=pc.getContext('2d');
+      ctx.drawImage(canvas,0,sliceTopPx,canvas.width,sliceHpx,0,0,canvas.width,sliceHpx);
+      pdf.addImage(pc.toDataURL('image/jpeg',0.97),'JPEG',0,0,210,sliceHmm,'','FAST');
+      yMm+=pageHmm; page++;
+    }
+    pdf.save(getFileName());
+  }catch(err){
+    console.error(err);
+    alert('PDF generation failed. Please try again.');
+  }finally{
+    document.body.removeChild(container);
+    setDlState(btnEl,false);
+  }
+}
+
+function doPrint(){downloadCV(document.querySelector('.btn-dl'))}
+function startOver(){if(confirm('Clear all data and start over?'))location.reload()}
+
+/* ══ HELPERS ══ */
+function x(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function bul(desc,cls){
+  if(!desc||!desc.trim())return'';
+  return`<ul class="${cls}">${desc.trim().split('\n').filter(l=>l.trim()).map(l=>`<li>${x(l.replace(/^[-•·]\s*/,''))}</li>`).join('')}</ul>`;
+}
+function pTag(pCls,phCls){
+  if(S.photo&&S.showPhoto)return`<img class="${pCls}" src="${S.photo}" alt="">`;
+  if(!S.showPhoto)return'';
+  return`<div class="${phCls}"><svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="38" r="22" fill="#c9a84c" opacity="0.4"/><ellipse cx="50" cy="90" rx="38" ry="28" fill="#c9a84c" opacity="0.35"/></svg></div>`;
+}
+function ldots(lvl){const m={A1:1,A2:1,B1:2,B2:3,C1:4,C2:5,Native:5};return Array.from({length:5},(_,i)=>`<div class="ldot ${i<(m[lvl]||3)?'on':''}"></div>`).join('')}
+
+/* ══ RENDER BERLIN ══ */
+function rBerlin(){
+  const ac=S.accent,acl=S.accentLt,acd=S.accentDark;
+  return`<div class="cv-berlin" style="--ac:${ac};--acl:${acl};--ad:${acd}">
+    <aside class="csb">
+      <div class="pw">${pTag('cv-photo','pph')}</div>
+      ${S.email||S.phone||S.location||S.linkedin||S.website?`<div>
+        <div class="sbl">Contact</div>
+        ${S.email?`<div class="ci"><span class="cic">✉</span><span>${x(S.email)}</span></div>`:''}
+        ${S.phone?`<div class="ci"><span class="cic">✆</span><span>${x(S.phone)}</span></div>`:''}
+        ${S.location?`<div class="ci"><span class="cic">⌂</span><span>${x(S.location)}</span></div>`:''}
+        ${S.linkedin?`<div class="ci"><span class="cic">in</span><span>${x(S.linkedin)}</span></div>`:''}
+        ${S.website?`<div class="ci"><span class="cic">🌐</span><span>${x(S.website)}</span></div>`:''}
+      </div>`:''}
+      ${S.skills.length?`<div><div class="sbl">Skills</div>${S.skills.map(s=>`<div class="skr"><div class="skl">${x(s.name)}</div><div class="skb"><div class="skf" style="width:${s.level}%"></div></div></div>`).join('')}</div>`:''}
+      ${S.languages.length?`<div><div class="sbl">Languages</div>${S.languages.map(l=>`<div class="lr"><span class="ln">${x(l.name)}</span><div class="ld">${ldots(l.level)}</div></div>`).join('')}</div>`:''}
+      ${S.interests?`<div><div class="sbl">Interests</div><p class="sbt">${x(S.interests)}</p></div>`:''}
+    </aside>
+    <main class="cmain">
+      <div class="nb">
+        <div class="cvn" style="font-family:'${S.headingFont}',serif,sans-serif">${x(S.name||'Your Name')}</div>
+        <div class="cvt">${x(S.title||'Professional Title')}</div>
+      </div>
+      ${S.summary?`<section><div class="sh"><div class="sd"></div><div class="st">Profile</div><div class="sr"></div></div><p class="pt">${x(S.summary)}</p></section>`:''}
+      ${S.experience.length?`<section><div class="sh"><div class="sd"></div><div class="st">Experience</div><div class="sr"></div></div>
+        ${S.experience.map(e=>`<div class="ee"><div class="ed">${x(e.from)}${e.to?`<br>– ${x(e.to)}`:''}</div><div>
+          <div class="et">${x(e.title)}</div>${e.org?`<div class="eo">${x(e.org)}</div>`:''} ${bul(e.desc,'el')}</div></div>`).join('')}</section>`:''}
+      ${S.education.length?`<section><div class="sh"><div class="sd"></div><div class="st">Education</div><div class="sr"></div></div>
+        ${S.education.map(e=>`<div class="edue"><div class="edud">${x(e.from)}${e.to?`–${x(e.to)}`:''}</div><div>
+          <div class="edd">${x(e.degree)}</div>${e.school?`<div class="eds">${x(e.school)}</div>`:''} ${e.note?`<div class="edn">${x(e.note)}</div>`:''}</div></div>`).join('')}</section>`:''}
+      ${S.certificates.length?`<section><div class="sh"><div class="sd"></div><div class="st">Certificates</div><div class="sr"></div></div>
+        <div class="cg">${S.certificates.map(c=>`<div class="cgi">${x(c.name)}${c.year?` <span class="cgy">· ${x(c.year)}</span>`:''}</div>`).join('')}</div></section>`:''}
+    </main>
+  </div>`;
+}
+
+/* ══ RENDER PARIS ══ */
+function rParis(){
+  const ac=S.accent,acd=S.accentDark;
+  return`<div class="cv-paris" style="--ac:${ac};--ad:${acd}">
+    <div class="ph">
+      ${pTag('cv-photo','pph')}
+      <div>
+        <div class="cvn" style="font-family:'${S.headingFont}',serif,sans-serif">${x(S.name||'Your Name')}</div>
+        <div class="cvt">${x(S.title||'Professional Title')}</div>
+        <div class="pcs">${S.email?`<span>✉ ${x(S.email)}</span>`:''} ${S.phone?`<span>✆ ${x(S.phone)}</span>`:''} ${S.location?`<span>⌂ ${x(S.location)}</span>`:''} ${S.linkedin?`<span>in ${x(S.linkedin)}</span>`:''}</div>
+      </div>
+    </div>
+    <div class="pb">
+      <div class="pm">
+        ${S.summary?`<p class="pt">${x(S.summary)}</p>`:''}
+        ${S.experience.length?`<div class="st">Experience</div>${S.experience.map(e=>`<div class="xe"><div class="xeh"><span class="xt">${x(e.title)}</span><span class="xd">${x(e.from)}${e.to?' – '+x(e.to):''}</span></div>${e.org?`<div class="xo">${x(e.org)}</div>`:''} ${bul(e.desc,'xl')}</div>`).join('')}`:''}
+        ${S.education.length?`<div class="st" style="margin-top:4mm">Education</div>${S.education.map(e=>`<div class="edue"><div class="edd">${x(e.degree)}</div>${e.school?`<div class="eds">${x(e.school)}</div>`:''} ${e.note?`<div class="edn">${x(e.note)}</div>`:''}</div>`).join('')}`:''}
+      </div>
+      <div class="pa">
+        ${S.skills.length?`<div class="as"><div class="al">Skills</div>${S.skills.map(s=>`<div class="skr"><div class="skl">${x(s.name)}</div><div class="skb"><div class="skf" style="width:${s.level}%"></div></div></div>`).join('')}</div>`:''}
+        ${S.languages.length?`<div class="as"><div class="al">Languages</div>${S.languages.map(l=>`<div class="lr"><span class="ln">${x(l.name)}</span><span class="ll">${x(l.level)}</span></div>`).join('')}</div>`:''}
+        ${S.certificates.length?`<div class="as"><div class="al">Certificates</div>${S.certificates.map(c=>`<div style="font-size:7pt;color:#555;margin-bottom:1.5mm">${x(c.name)}${c.year?` <span style="color:#aaa">· ${x(c.year)}</span>`:''}</div>`).join('')}</div>`:''}
+        ${S.interests?`<div class="as"><div class="al">Interests</div><div style="font-size:7pt;color:#555;line-height:1.6">${x(S.interests)}</div></div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ══ RENDER LONDON ══ */
+function rLondon(){
+  const ac=S.accent,acd=S.accentDark;
+  return`<div class="cv-london" style="--ac:${ac};--ad:${acd}">
+    <div class="lh">
+      ${pTag('cv-photo','pph')}
+      <div>
+        <div class="cvn" style="font-family:'${S.headingFont}',serif,sans-serif">${x(S.name||'Your Name')}</div>
+        <div class="cvt">${x(S.title||'Professional Title')}</div>
+        <div class="lcs">${S.email?`<span class="lci">✉ ${x(S.email)}</span>`:''} ${S.phone?`<span class="lci">✆ ${x(S.phone)}</span>`:''} ${S.location?`<span class="lci">⌂ ${x(S.location)}</span>`:''} ${S.linkedin?`<span class="lci">in ${x(S.linkedin)}</span>`:''}</div>
+      </div>
+    </div>
+    <div class="lb">
+      <div>
+        ${S.summary?`<div class="st">Profile</div><p class="pt">${x(S.summary)}</p>`:''}
+        ${S.experience.length?`<div class="st">Experience</div>${S.experience.map(e=>`<div class="xe"><div class="xeh"><span class="xt">${x(e.title)}</span><span class="xd">${x(e.from)}${e.to?' – '+x(e.to):''}</span></div>${e.org?`<div class="xo">${x(e.org)}</div>`:''} ${bul(e.desc,'xl')}</div>`).join('')}`:''}
+        ${S.education.length?`<div class="st" style="margin-top:4mm">Education</div>${S.education.map(e=>`<div class="edue"><div class="edd">${x(e.degree)}</div>${e.school?`<div class="eds">${x(e.school)}</div>`:''} ${e.note?`<div class="edn">${x(e.note)}</div>`:''}</div>`).join('')}`:''}
+      </div>
+      <div>
+        ${S.skills.length?`<div class="as"><div class="al">Skills</div>${S.skills.map(s=>`<div class="skr"><div class="skl">${x(s.name)}</div><div class="skb"><div class="skf" style="width:${s.level}%"></div></div></div>`).join('')}</div>`:''}
+        ${S.languages.length?`<div class="as"><div class="al">Languages</div>${S.languages.map(l=>`<div class="lr"><span class="ln">${x(l.name)}</span><span class="ll">${x(l.level)}</span></div>`).join('')}</div>`:''}
+        ${S.certificates.length?`<div class="as"><div class="al">Certifications</div>${S.certificates.map(c=>`<div style="font-size:7pt;color:#555;margin-bottom:1.5mm">${x(c.name)}${c.year?` <span style="color:#aaa">· ${x(c.year)}</span>`:''}</div>`).join('')}</div>`:''}
+        ${S.interests?`<div class="as"><div class="al">Interests</div><div style="font-size:7pt;color:#555;line-height:1.6">${x(S.interests)}</div></div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ══ MAIN RENDER & SCALE ══ */
+function renderCV(){
+  const wrap=document.getElementById('cvWrap');
+  if(S.template==='berlin')wrap.innerHTML=rBerlin();
+  else if(S.template==='paris')wrap.innerHTML=rParis();
+  else wrap.innerHTML=rLondon();
+}
+function scaleCV(){
+  const wrap=document.getElementById('cvWrap'), pane=document.getElementById('previewPane');
+  if(!pane||!wrap.firstElementChild)return;
+  const avail=Math.max(300, pane.clientWidth-64);
+  const scale=Math.min(1, avail/794);
+  const cvH=wrap.firstElementChild.offsetHeight;
+  wrap.style.width='794px';
+  wrap.style.transform='scale('+scale+')';
+  wrap.style.transformOrigin='top center';
+  wrap.style.display='block';
+  wrap.style.height=(cvH*scale)+'px';
+  wrap.style.marginBottom='2rem';
+}
+window.addEventListener('resize',scaleCV);
+// Also observe the pane itself for size changes (e.g. customizer sidebar width changes)
+if(typeof ResizeObserver!=='undefined'){
+  let _roTimer=null;
+  const _ro=new ResizeObserver(()=>{
+    clearTimeout(_roTimer);
+    _roTimer=setTimeout(scaleCV,50);
+  });
+  const _p=document.getElementById('previewPane');
+  if(_p) _ro.observe(_p);
+}
+
+/* ══ SAMPLE DATA ══ */
+function loadSample(){
+  document.getElementById('f-name').value='Maria Schmidt';
+  document.getElementById('f-title').value='Senior Product Manager';
+  document.getElementById('f-summary').value='Results-driven Product Manager with 7+ years of experience scaling digital products across European markets. Specialised in data-driven decision making, Agile methodologies, and cross-functional team leadership.';
+  document.getElementById('f-email').value='maria.schmidt@email.com';
+  document.getElementById('f-phone').value='+49 171 234 5678';
+  document.getElementById('f-location').value='Berlin, Germany';
+  document.getElementById('f-linkedin').value='linkedin.com/in/maria-schmidt';
+  document.getElementById('f-interests').value='Product Innovation · UX Research · Hiking · Classical Music';
+  S.experience=[
+    {id:1,title:'Senior Product Manager',org:'Zalando SE · Berlin',from:'03/2021',to:'Present',desc:'Led product vision for the checkout area (€2.4B GMV)\nIncreased conversion rate by 18% through A/B testing\nManaged cross-functional team of 12 engineers and designers'},
+    {id:2,title:'Product Manager',org:'N26 GmbH · Berlin',from:'06/2018',to:'02/2021',desc:'Built and launched savings product across 5 European markets\nGrew user base by 340% within 18 months'},
+  ];
+  S.education=[{id:1,degree:'M.Sc. Business Informatics',school:'TU Munich',from:'2013',to:'2015',note:'Grade: 1.4 (Sehr Gut)'}];
+  S.skills=[{id:1,name:'Product Management',level:100},{id:2,name:'Data Analysis / SQL',level:80},{id:3,name:'Agile / Scrum',level:100},{id:4,name:'Figma / UX Design',level:60}];
+  S.languages=[{id:1,name:'German',level:'C2'},{id:2,name:'English',level:'C1'},{id:3,name:'Spanish',level:'Native'}];
+  S.certificates=[{id:1,name:'Certified Scrum Product Owner',year:'2022'},{id:2,name:'Google Analytics',year:'2021'}];
+  renderExp();renderEdu();renderSkills();renderLangs();renderCerts();
+  liveRender();
+}
+loadSample();
+
+/* ══════════════════════════════════════
+   MOBILE-SPECIFIC LOGIC
+══════════════════════════════════════ */
+
+// Mobile tab switching
+function mobTab(id){
+  document.querySelectorAll('.mob-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.mob-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('mob-panel-'+id).classList.add('active');
+  document.getElementById('mob-tab-'+id).classList.add('active');
+}
+
+// Mobile preview overlay
+function mobOpenPreview(){
+  readMobForm();
+  renderCV(); // renders into S.template (default: berlin)
+  const html = S.template==='berlin'?rBerlin():S.template==='paris'?rParis():rLondon();
+  const wrap=document.getElementById('mobCvWrap');
+  wrap.innerHTML=html;
+  // Scale to fit phone screen width
+  const avail=window.innerWidth-32;
+  const scale=Math.min(1,avail/794);
+  wrap.style.transform=`scale(${scale})`;
+  wrap.style.transformOrigin='top center';
+  wrap.style.display='block';
+  setTimeout(()=>{
+    if(wrap.firstElementChild){
+      wrap.style.height=(wrap.firstElementChild.offsetHeight*scale)+'px';
+    }
+  },30);
+  document.getElementById('mobCvOverlay').classList.add('open');
+  document.body.style.overflow='hidden';
+  // Scroll to top
+  const scroll=document.querySelector('.mob-cv-scroll');
+  if(scroll) scroll.scrollTop=0;
+}
+function mobClosePreview(){
+  document.getElementById('mobCvOverlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+// Mobile generate + download
+function mobGenerate(){
+  readForm();
+  if(!validate()){
+    const b=document.getElementById('mob-val-banner');
+    b.classList.add('show');
+    mobTab('basics');
+    return;
+  }
+  document.getElementById('mob-val-banner').classList.remove('show');
+  // show generating overlay
+  const ov=document.getElementById('mobGenOverlay');
+  ov.classList.add('open');
+  const fill=document.getElementById('mobGenFill');
+  const ids=['mob-gs1','mob-gs2','mob-gs3','mob-gs4'];
+  const pcts=[22,50,78,100];
+  ids.forEach(id=>{const el=document.getElementById(id);el.classList.remove('done','active');});
+  fill.style.width='0%';
+  let i=0;
+  function tick(){
+    if(i>0){document.getElementById(ids[i-1]).classList.remove('active');document.getElementById(ids[i-1]).classList.add('done')}
+    if(i<ids.length){
+      document.getElementById(ids[i]).classList.add('active');
+      fill.style.width=pcts[i]+'%'; i++;
+      setTimeout(tick,620);
+    } else {
+      setTimeout(()=>{
+        ov.classList.remove('open');
+        mobOpenPreview();
+        // Scroll preview to top
+        const scroll=document.querySelector('.mob-cv-scroll');
+        if(scroll)scroll.scrollTop=0;
+      },350);
+    }
+  }
+  tick();
+}
+
+function mobPrint(){
+  downloadCV(document.querySelector('.mob-cv-dl-btn'));
+}
+
+// Sync mobile customiser swatches/templates/fonts with global state
+function mobSetTmpl(t, cardId){
+  S.template=t;
+  // Mobile cards
+  document.querySelectorAll('.mob-tmpl-card').forEach(c=>c.classList.remove('active'));
+  const mc=document.getElementById(cardId);
+  if(mc) mc.classList.add('active');
+  // Also sync desktop customizer
+  document.querySelectorAll('.tmpl-card').forEach(c=>c.classList.remove('active'));
+  const map={berlin:0,paris:1,london:2};
+  const cards=document.querySelectorAll('.tmpl-card');
+  if(cards[map[t]]) cards[map[t]].classList.add('active');
+  // Update desktop label
+  const names={berlin:'Berlin Template',paris:'Paris Template',london:'London Template'};
+  const lbl=document.getElementById('tmplLabel');
+  if(lbl) lbl.textContent=names[t];
+}
+function mobSetColor(el){
+  S.accent=el.dataset.a; S.accentLt=el.dataset.al||el.dataset.a; S.accentDark=el.dataset.d||'#1a1a2e';
+  document.querySelectorAll('.mob-swatch').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+}
+function mobSetFont(f,el){
+  S.headingFont=f;
+  document.querySelectorAll('.mob-font-opt').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Mobile dynamic list renderers (mirror desktop but inject into mob- prefixed containers)
+function renderMobExp(){
+  const list=document.getElementById('mob-exp-list');
+  if(!list)return;
+  list.innerHTML=S.experience.map((e,i)=>`
+    <div class="mob-dyn-item">
+      <div class="mob-dyn-head"><span class="mob-dyn-label">${e.title||'Position '+(i+1)}</span><button class="mob-dyn-remove" onclick="removeExp(${e.id});renderMobExp()">✕ Remove</button></div>
+      <div class="fg"><label>Job Title</label><input value="${x(e.title)}" oninput="S.experience[${i}].title=this.value;renderMobExp()" placeholder="Senior Product Manager"></div>
+      <div class="fg"><label>Company</label><input value="${x(e.org)}" oninput="S.experience[${i}].org=this.value" placeholder="Zalando · Berlin"></div>
+      <div class="form-row">
+        <div class="fg"><label>From</label><input value="${x(e.from)}" oninput="S.experience[${i}].from=this.value" placeholder="03/2021"></div>
+        <div class="fg"><label>To</label><input value="${x(e.to)}" oninput="S.experience[${i}].to=this.value" placeholder="Present"></div>
+      </div>
+      <div class="fg"><label>Responsibilities (one per line)</label><textarea oninput="S.experience[${i}].desc=this.value" placeholder="Led product strategy…">${x(e.desc)}</textarea></div>
+    </div>`).join('');
+}
+function mobAddExp(){S.experience.push({id:Date.now(),title:'',org:'',from:'',to:'',desc:''});renderMobExp()}
+
+function renderMobEdu(){
+  const list=document.getElementById('mob-edu-list');if(!list)return;
+  list.innerHTML=S.education.map((e,i)=>`
+    <div class="mob-dyn-item">
+      <div class="mob-dyn-head"><span class="mob-dyn-label">${e.degree||'Degree '+(i+1)}</span><button class="mob-dyn-remove" onclick="removeEdu(${e.id});renderMobEdu()">✕</button></div>
+      <div class="fg"><label>Degree</label><input value="${x(e.degree)}" oninput="S.education[${i}].degree=this.value;renderMobEdu()" placeholder="M.Sc. Business Informatics"></div>
+      <div class="fg"><label>Institution</label><input value="${x(e.school)}" oninput="S.education[${i}].school=this.value" placeholder="TU Munich"></div>
+      <div class="form-row">
+        <div class="fg"><label>From</label><input value="${x(e.from)}" oninput="S.education[${i}].from=this.value" placeholder="2013"></div>
+        <div class="fg"><label>To</label><input value="${x(e.to)}" oninput="S.education[${i}].to=this.value" placeholder="2015"></div>
+      </div>
+      <div class="fg"><label>Grade / Notes</label><input value="${x(e.note)}" oninput="S.education[${i}].note=this.value" placeholder="1.4 Sehr Gut"></div>
+    </div>`).join('');
+}
+function mobAddEdu(){S.education.push({id:Date.now(),degree:'',school:'',from:'',to:'',note:''});renderMobEdu()}
+
+function renderMobSkills(){
+  const list=document.getElementById('mob-skills-list');if(!list)return;
+  list.innerHTML=S.skills.map((s,i)=>`
+    <div class="mob-dyn-item">
+      <div class="mob-dyn-head"><span class="mob-dyn-label">${s.name||'Skill '+(i+1)}</span><button class="mob-dyn-remove" onclick="removeSkill(${s.id});renderMobSkills()">✕</button></div>
+      <div class="fg"><label>Skill Name</label><input value="${x(s.name)}" oninput="S.skills[${i}].name=this.value;renderMobSkills()" placeholder="Product Management"></div>
+      <label style="font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Proficiency</label>
+      <div class="mob-sdots">
+        ${[20,40,60,80,100].map(v=>`<button class="mob-sdot ${s.level>=v?'on':''}" onclick="S.skills[${i}].level=${v};renderMobSkills()"></button>`).join('')}
+        <span style="font-size:.75rem;color:var(--muted);line-height:24px;margin-left:4px">${s.level}%</span>
+      </div>
+    </div>`).join('');
+}
+function mobAddSkill(){S.skills.push({id:Date.now(),name:'',level:80});renderMobSkills()}
+
+function renderMobLangs(){
+  const list=document.getElementById('mob-lang-list');if(!list)return;
+  list.innerHTML=S.languages.map((l,i)=>`
+    <div class="mob-dyn-item">
+      <div class="mob-dyn-head"><span class="mob-dyn-label">${l.name||'Language '+(i+1)}</span><button class="mob-dyn-remove" onclick="removeLang(${l.id});renderMobLangs()">✕</button></div>
+      <div class="form-row">
+        <div class="fg"><label>Language</label><input value="${x(l.name)}" oninput="S.languages[${i}].name=this.value;renderMobLangs()" placeholder="German"></div>
+        <div class="fg"><label>Level</label><select onchange="S.languages[${i}].level=this.value">
+          ${['A1','A2','B1','B2','C1','C2','Native'].map(v=>`<option ${l.level===v?'selected':''}>${v}</option>`).join('')}
+        </select></div>
+      </div>
+    </div>`).join('');
+}
+function mobAddLang(){S.languages.push({id:Date.now(),name:'',level:'B2'});renderMobLangs()}
+
+function renderMobCerts(){
+  const list=document.getElementById('mob-cert-list');if(!list)return;
+  list.innerHTML=S.certificates.map((c,i)=>`
+    <div class="mob-dyn-item">
+      <div class="mob-dyn-head"><span class="mob-dyn-label">${c.name||'Certificate '+(i+1)}</span><button class="mob-dyn-remove" onclick="removeCert(${c.id});renderMobCerts()">✕</button></div>
+      <div class="form-row">
+        <div class="fg"><label>Name</label><input value="${x(c.name)}" oninput="S.certificates[${i}].name=this.value;renderMobCerts()" placeholder="AWS Solutions Architect"></div>
+        <div class="fg"><label>Year</label><input value="${x(c.year)}" oninput="S.certificates[${i}].year=this.value" placeholder="2023"></div>
+      </div>
+    </div>`).join('');
+}
+function mobAddCert(){S.certificates.push({id:Date.now(),name:'',year:''});renderMobCerts()}
+
+// Read mobile-specific fields into state
+function readMobForm(){
+  S.name=document.getElementById('mob-f-name').value;
+  S.title=document.getElementById('mob-f-title').value;
+  S.summary=document.getElementById('mob-f-summary').value;
+  S.email=document.getElementById('mob-f-email').value;
+  S.phone=document.getElementById('mob-f-phone').value;
+  S.location=document.getElementById('mob-f-location').value;
+  S.linkedin=document.getElementById('mob-f-linkedin').value;
+  S.website=document.getElementById('mob-f-website').value;
+  S.interests=document.getElementById('mob-f-interests')?.value||'';
+  S.showPhoto=document.getElementById('mob-tog-photo').checked;
+}
+
+function readForm(){
+  if(isMobile())readMobForm();
+  else{
+    S.name=document.getElementById('f-name').value;
+    S.title=document.getElementById('f-title').value;
+    S.summary=document.getElementById('f-summary').value;
+    S.email=document.getElementById('f-email').value;
+    S.phone=document.getElementById('f-phone').value;
+    S.location=document.getElementById('f-location').value;
+    S.linkedin=document.getElementById('f-linkedin').value;
+    S.website=document.getElementById('f-website').value;
+    S.interests=document.getElementById('f-interests').value;
+    S.showPhoto=document.getElementById('tog-photo').checked;
+  }
+}
+
+function handleMobPhoto(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    S.photo=ev.target.result;
+    const p=document.getElementById('mobPhotoPreview');
+    p.src=S.photo; p.style.display='block';
+    document.getElementById('mobPhotoIcon').style.display='none';
+  };
+  r.readAsDataURL(f);
+}
+
+function validate(){
+  let ok=true;
+  if(isMobile()){
+    ['mob-f-name','mob-f-email','mob-f-title'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(!el)return;
+      const empty=!el.value.trim();
+      el.classList.toggle('error',empty);
+      if(empty)ok=false;
+    });
+  } else {
+    ['f-name','f-email','f-title'].forEach(id=>{
+      const el=document.getElementById(id);
+      const empty=!el.value.trim();
+      el.classList.toggle('error',empty);
+      if(empty)ok=false;
+    });
+  }
+  return ok;
+}
+
+// Pre-fill mobile fields from sample data
+function syncMobFields(){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
+  set('mob-f-name',S.name);
+  set('mob-f-title',S.title);
+  set('mob-f-summary',S.summary);
+  set('mob-f-email',S.email);
+  set('mob-f-phone',S.phone);
+  set('mob-f-location',S.location);
+  set('mob-f-linkedin',S.linkedin);
+  if(document.getElementById('mob-f-interests'))document.getElementById('mob-f-interests').value=S.interests;
+  renderMobExp();renderMobEdu();renderMobSkills();renderMobLangs();renderMobCerts();
+}
+
+// Sync desktop form fields from sample
+function syncDesktopFields(){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
+  set('f-name',S.name); set('f-title',S.title); set('f-summary',S.summary);
+  set('f-email',S.email); set('f-phone',S.phone); set('f-location',S.location);
+  set('f-linkedin',S.linkedin); set('f-website',S.website); set('f-interests',S.interests);
+}
+
+// Override loadSample to fill both
+function loadSampleBoth(){
+  // Set state — Berlin is always the default
+  S.template='berlin';
+  S.name='Maria Schmidt'; S.title='Senior Product Manager';
+  S.summary='Results-driven Product Manager with 7+ years of experience scaling digital products across European markets. Specialised in data-driven decision making, Agile methodologies, and cross-functional team leadership.';
+  S.email='maria.schmidt@email.com'; S.phone='+49 171 234 5678';
+  S.location='Berlin, Germany'; S.linkedin='linkedin.com/in/maria-schmidt';
+  S.website=''; S.interests='Product Innovation · UX Research · Hiking · Classical Music';
+  S.experience=[
+    {id:1,title:'Senior Product Manager',org:'Zalando SE · Berlin',from:'03/2021',to:'Present',desc:'Led product vision for the checkout area (€2.4B GMV)\nIncreased conversion rate by 18% through A/B testing\nManaged cross-functional team of 12 engineers and designers'},
+    {id:2,title:'Product Manager',org:'N26 GmbH · Berlin',from:'06/2018',to:'02/2021',desc:'Built and launched savings product across 5 European markets\nGrew user base by 340% within 18 months'},
+  ];
+  S.education=[{id:1,degree:'M.Sc. Business Informatics',school:'TU Munich',from:'2013',to:'2015',note:'Grade: 1.4 (Sehr Gut)'}];
+  S.skills=[{id:1,name:'Product Management',level:100},{id:2,name:'Data Analysis / SQL',level:80},{id:3,name:'Agile / Scrum',level:100},{id:4,name:'Figma / UX Design',level:60}];
+  S.languages=[{id:1,name:'German',level:'C2'},{id:2,name:'English',level:'C1'},{id:3,name:'Spanish',level:'Native'}];
+  S.certificates=[{id:1,name:'Certified Scrum Product Owner',year:'2022'},{id:2,name:'Google Analytics',year:'2021'}];
+
+  // Fill desktop form fields
+  syncDesktopFields();
+  renderExp();renderEdu();renderSkills();renderLangs();renderCerts();
+
+  // Render Berlin into desktop preview
+  renderCV();
+  setTimeout(scaleCV, 50);
+
+  // Fill mobile form fields
+  syncMobFields();
+
+  // Render Berlin into mobile preview wrap (so it's ready when overlay opens)
+  const mobWrap=document.getElementById('mobCvWrap');
+  if(mobWrap){
+    mobWrap.innerHTML=rBerlin();
+    // Scale it
+    const avail=window.innerWidth-32;
+    const scale=Math.min(1,avail/794);
+    mobWrap.style.transform=`scale(${scale})`;
+    mobWrap.style.transformOrigin='top center';
+    mobWrap.style.display='block';
+    if(mobWrap.firstElementChild){
+      mobWrap.style.height=(mobWrap.firstElementChild.offsetHeight*scale)+'px';
+    }
+  }
+}
+loadSampleBoth();
+</script>
+
+<!-- ═══════════════════════════════════
+     MOBILE SHELL (≤768px only)
+═══════════════════════════════════ -->
+<div class="mob-shell">
+
+  <!-- Mobile top bar -->
+  <div class="mob-topbar">
+    <a href="index.html" class="mob-logo">europin<span>.click</span></a>
+    <button class="mob-preview-btn" onclick="mobOpenPreview()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      Preview CV
+    </button>
+  </div>
+
+  <!-- Mobile scrollable content -->
+  <div class="mob-content">
+
+    <!-- ── PANEL: BASICS ── -->
+    <div class="mob-panel active" id="mob-panel-basics">
+      <div class="mob-sec-title">Personal Details</div>
+      <div class="mob-sec-sub">Your basic info and contact</div>
+
+      <div id="mob-val-banner" class="mob-val-banner">⚠ &nbsp;Name, Email and Title are required</div>
+
+      <!-- Photo -->
+      <div class="mob-photo-zone">
+        <input type="file" accept="image/*" onchange="handleMobPhoto(event)">
+        <img id="mobPhotoPreview" class="mob-photo-thumb" src="" alt="">
+        <div id="mobPhotoIcon" class="mob-photo-icon">📷</div>
+        <div class="mob-photo-text">Tap to upload photo</div>
+      </div>
+
+      <div class="mob-card">
+        <div class="fg"><label>Full Name *</label><input id="mob-f-name" placeholder="Maria Schmidt" autocomplete="name" oninput="this.classList.remove('error')"></div>
+        <div class="fg"><label>Professional Title *</label><input id="mob-f-title" placeholder="Senior Product Manager" autocomplete="off"></div>
+        <div class="fg" style="margin-bottom:0"><label>Summary</label><textarea id="mob-f-summary" rows="4" placeholder="Briefly describe your professional background…"></textarea></div>
+      </div>
+
+      <div class="mob-card">
+        <div class="fg"><label>Email *</label><input id="mob-f-email" type="email" placeholder="maria@email.com" autocomplete="email" oninput="this.classList.remove('error')"></div>
+        <div class="fg"><label>Phone</label><input id="mob-f-phone" type="tel" placeholder="+49 171 234 5678" autocomplete="tel"></div>
+        <div class="fg"><label>Location</label><input id="mob-f-location" placeholder="Berlin, Germany"></div>
+        <div class="fg"><label>LinkedIn</label><input id="mob-f-linkedin" placeholder="linkedin.com/in/username" autocomplete="off"></div>
+        <div class="fg" style="margin-bottom:0"><label>Website</label><input id="mob-f-website" placeholder="portfolio.com" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <!-- ── PANEL: EXPERIENCE ── -->
+    <div class="mob-panel" id="mob-panel-exp">
+      <div class="mob-sec-title">Work Experience</div>
+      <div class="mob-sec-sub">Add your positions, newest first</div>
+      <div id="mob-exp-list"></div>
+      <button class="mob-add-btn" onclick="mobAddExp()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Position
+      </button>
+    </div>
+
+    <!-- ── PANEL: EDUCATION ── -->
+    <div class="mob-panel" id="mob-panel-edu">
+      <div class="mob-sec-title">Education</div>
+      <div class="mob-sec-sub">Degrees, diplomas, qualifications</div>
+      <div id="mob-edu-list"></div>
+      <button class="mob-add-btn" onclick="mobAddEdu()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Qualification
+      </button>
+    </div>
+
+    <!-- ── PANEL: SKILLS ── -->
+    <div class="mob-panel" id="mob-panel-skills">
+      <div class="mob-sec-title">Skills & Languages</div>
+      <div class="mob-sec-sub">Your top skills and spoken languages</div>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:.6rem">Skills</div>
+      <div id="mob-skills-list"></div>
+      <button class="mob-add-btn" onclick="mobAddSkill()" style="margin-bottom:1.5rem">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Skill
+      </button>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:.6rem;margin-top:.5rem">Languages</div>
+      <div id="mob-lang-list"></div>
+      <button class="mob-add-btn" onclick="mobAddLang()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Language
+      </button>
+    </div>
+
+    <!-- ── PANEL: CUSTOMISE ── -->
+    <div class="mob-panel" id="mob-panel-style">
+      <div class="mob-sec-title">Style & Template</div>
+      <div class="mob-sec-sub">Choose your look, then tap Generate</div>
+
+      <!-- TEMPLATE CARDS -->
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem">Template</div>
+
+      <div class="mob-tmpl-card active" id="mtc-berlin" onclick="mobSetTmpl('berlin','mtc-berlin')">
+        <div class="mob-tmpl-preview">
+          <!-- Berlin mini preview: dark sidebar + white main -->
+          <div style="display:flex;width:100%;height:100%">
+            <div style="width:38%;background:#1a1a2e;padding:4px 3px;display:flex;flex-direction:column;gap:3px">
+              <div style="width:22px;height:22px;border-radius:50%;background:rgba(201,168,76,.4);border:1.5px solid #c9a84c;margin:0 auto 2px"></div>
+              <div style="height:2px;background:rgba(201,168,76,.5);border-radius:1px"></div>
+              <div style="height:1.5px;background:rgba(255,255,255,.15);border-radius:1px;width:80%"></div>
+              <div style="height:1.5px;background:rgba(255,255,255,.15);border-radius:1px;width:60%"></div>
+              <div style="height:1.5px;background:rgba(255,255,255,.15);border-radius:1px;width:70%"></div>
+              <div style="height:2px;background:rgba(201,168,76,.4);border-radius:1px;margin-top:2px"></div>
+              <div style="height:1.5px;background:rgba(255,255,255,.2);border-radius:100px"></div>
+              <div style="height:1.5px;background:rgba(255,255,255,.2);border-radius:100px;width:75%"></div>
+              <div style="height:1.5px;background:rgba(255,255,255,.2);border-radius:100px;width:50%"></div>
+            </div>
+            <div style="flex:1;background:#fff;padding:4px 5px;display:flex;flex-direction:column;gap:2.5px">
+              <div style="height:6px;background:#1a1a2e;border-radius:2px;width:70%;margin-bottom:1px"></div>
+              <div style="height:2px;background:#aaa;border-radius:1px;width:50%;margin-bottom:3px"></div>
+              <div style="height:1.5px;background:#e0dbd0;border-radius:1px;width:100%"></div>
+              <div style="height:2px;background:#c9a84c;border-radius:1px;width:40%"></div>
+              <div style="height:1.5px;background:#ddd;border-radius:1px;width:90%"></div>
+              <div style="height:1.5px;background:#ddd;border-radius:1px;width:75%"></div>
+              <div style="height:1.5px;background:#ddd;border-radius:1px;width:85%"></div>
+              <div style="height:2px;background:#c9a84c;border-radius:1px;width:40%;margin-top:2px"></div>
+              <div style="height:1.5px;background:#ddd;border-radius:1px;width:80%"></div>
+              <div style="height:1.5px;background:#ddd;border-radius:1px;width:65%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="mob-tmpl-info">
+          <div class="mob-tmpl-name">Berlin <span class="mob-tmpl-badge">Default</span></div>
+          <div class="mob-tmpl-desc">German Lebenslauf · Dark sidebar with gold accents</div>
+        </div>
+        <div class="mob-tmpl-tick">✓</div>
+      </div>
+
+      <div class="mob-tmpl-card" id="mtc-paris" onclick="mobSetTmpl('paris','mtc-paris')">
+        <div class="mob-tmpl-preview">
+          <div style="display:flex;flex-direction:column;width:100%;height:100%">
+            <div style="background:#2c2c3a;padding:4px 5px;display:flex;align-items:center;gap:4px;flex-shrink:0">
+              <div style="width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.15);border:1.5px solid #d4a843;flex-shrink:0"></div>
+              <div style="flex:1">
+                <div style="height:4px;background:#fff;border-radius:2px;width:65%;margin-bottom:2px"></div>
+                <div style="height:2px;background:#d4a843;border-radius:1px;width:45%"></div>
+              </div>
+            </div>
+            <div style="flex:1;display:flex">
+              <div style="flex:1;background:#fff;padding:3px 4px;display:flex;flex-direction:column;gap:2px">
+                <div style="height:2px;background:#d4a843;border-radius:1px;width:40%"></div>
+                <div style="height:1.5px;background:#ddd;width:90%"></div>
+                <div style="height:1.5px;background:#ddd;width:80%"></div>
+                <div style="height:1.5px;background:#ddd;width:85%"></div>
+                <div style="height:2px;background:#d4a843;border-radius:1px;width:45%;margin-top:1px"></div>
+                <div style="height:1.5px;background:#ddd;width:75%"></div>
+                <div style="height:1.5px;background:#ddd;width:60%"></div>
+              </div>
+              <div style="width:32%;background:#f8f5f0;border-left:1px solid #e8e3da;padding:3px;display:flex;flex-direction:column;gap:2px">
+                <div style="height:2px;background:#d4a843;border-radius:1px"></div>
+                <div style="height:1.5px;background:#ccc;border-radius:1px;width:80%"></div>
+                <div style="height:1.5px;background:#ccc;border-radius:1px;width:60%"></div>
+                <div style="height:2px;background:#d4a843;border-radius:1px;margin-top:1px"></div>
+                <div style="height:1.5px;background:#ccc;width:70%"></div>
+                <div style="height:1.5px;background:#ccc;width:50%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mob-tmpl-info">
+          <div class="mob-tmpl-name">Paris</div>
+          <div class="mob-tmpl-desc">French CV · Header banner with side panel</div>
+        </div>
+        <div class="mob-tmpl-tick">✓</div>
+      </div>
+
+      <div class="mob-tmpl-card" id="mtc-london" onclick="mobSetTmpl('london','mtc-london')">
+        <div class="mob-tmpl-preview" style="background:#fff">
+          <div style="display:flex;flex-direction:column;width:100%;height:100%;padding:4px 5px">
+            <div style="display:flex;align-items:center;gap:4px;border-bottom:2px solid #1a1a2e;padding-bottom:3px;margin-bottom:3px">
+              <div style="width:18px;height:18px;border-radius:3px;background:#eee;flex-shrink:0"></div>
+              <div>
+                <div style="height:4px;background:#1a1a2e;border-radius:2px;width:60px;margin-bottom:2px"></div>
+                <div style="height:2px;background:#888;border-radius:1px;width:40px"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:4px;flex:1">
+              <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+                <div style="height:2px;background:#1a1a2e;border-radius:1px;width:40%"></div>
+                <div style="height:1.5px;background:#ddd;width:90%"></div>
+                <div style="height:1.5px;background:#ddd;width:75%"></div>
+                <div style="height:1.5px;background:#ddd;width:85%"></div>
+                <div style="height:2px;background:#1a1a2e;border-radius:1px;width:45%;margin-top:2px"></div>
+                <div style="height:1.5px;background:#ddd;width:80%"></div>
+                <div style="height:1.5px;background:#ddd;width:65%"></div>
+              </div>
+              <div style="width:30%;display:flex;flex-direction:column;gap:2px">
+                <div style="height:2px;background:#1a1a2e;border-radius:1px"></div>
+                <div style="height:1.5px;background:#ddd;width:80%"></div>
+                <div style="height:1.5px;background:#ddd;width:55%"></div>
+                <div style="height:2px;background:#1a1a2e;margin-top:2px"></div>
+                <div style="height:1.5px;background:#ddd;width:65%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mob-tmpl-info">
+          <div class="mob-tmpl-name">London</div>
+          <div class="mob-tmpl-desc">British style · Clean & minimal</div>
+        </div>
+        <div class="mob-tmpl-tick">✓</div>
+      </div>
+
+      <!-- COLOUR -->
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem;margin-top:1rem">Accent Colour</div>
+      <div class="mob-card" style="padding:1rem">
+        <div class="mob-swatches">
+          <div class="mob-swatch active" style="background:#c9a84c" data-a="#c9a84c" data-al="#e2c47a" data-d="#1a1a2e" onclick="mobSetColor(this)" title="Gold"></div>
+          <div class="mob-swatch" style="background:#003399" data-a="#003399" data-al="#2955c4" data-d="#001a66" onclick="mobSetColor(this)" title="EU Blue"></div>
+          <div class="mob-swatch" style="background:#1a6b3c" data-a="#1a6b3c" data-al="#2a9a5a" data-d="#0f3d22" onclick="mobSetColor(this)" title="Forest"></div>
+          <div class="mob-swatch" style="background:#8b3a3a" data-a="#8b3a3a" data-al="#b05252" data-d="#4a1515" onclick="mobSetColor(this)" title="Burgundy"></div>
+          <div class="mob-swatch" style="background:#2c5282" data-a="#2c5282" data-al="#3a71b8" data-d="#1a2e4a" onclick="mobSetColor(this)" title="Navy"></div>
+          <div class="mob-swatch" style="background:#555" data-a="#555555" data-al="#777777" data-d="#222222" onclick="mobSetColor(this)" title="Slate"></div>
+          <div class="mob-swatch" style="background:#7c3aed" data-a="#7c3aed" data-al="#9f67f7" data-d="#3b1a7a" onclick="mobSetColor(this)" title="Violet"></div>
+          <div class="mob-swatch" style="background:#b5480f" data-a="#b5480f" data-al="#d96317" data-d="#5c2005" onclick="mobSetColor(this)" title="Terracotta"></div>
+        </div>
+      </div>
+
+      <!-- FONT -->
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem;margin-top:1rem">Heading Font</div>
+      <div class="mob-card" style="padding:1rem">
+        <div class="mob-font-row">
+          <div class="mob-font-opt active" style="font-family:'Cormorant Garamond',serif" onclick="mobSetFont('Cormorant Garamond',this)">Cormorant Garamond</div>
+          <div class="mob-font-opt" style="font-family:Georgia,serif" onclick="mobSetFont('Georgia',this)">Georgia</div>
+          <div class="mob-font-opt" style="font-family:'Jost',sans-serif" onclick="mobSetFont('Jost',this)">Jost Sans</div>
+        </div>
+      </div>
+
+      <!-- OPTIONS -->
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem;margin-top:1rem">Options</div>
+      <div class="mob-card" style="padding:1rem">
+        <div class="mob-toggle-row">
+          <span class="mob-toggle-label">Show Profile Photo</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="mob-tog-photo" checked>
+            <div class="toggle-track"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- GENERATE -->
+      <button class="mob-generate-btn" onclick="mobGenerate()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Generate & Download PDF
+      </button>
+    </div>
+
+    <!-- ── PANEL: EXTRAS ── -->
+    <div class="mob-panel" id="mob-panel-extras">
+      <div class="mob-sec-title">Certificates & Interests</div>
+      <div class="mob-sec-sub">Optional but adds value</div>
+      <div id="mob-cert-list"></div>
+      <button class="mob-add-btn" onclick="mobAddCert()" style="margin-bottom:1.5rem">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Certificate
+      </button>
+      <div class="mob-card">
+        <div class="fg" style="margin-bottom:0"><label>Interests / Hobbies</label><textarea id="mob-f-interests" rows="3" placeholder="Product Innovation · UX Research · Hiking"></textarea></div>
+      </div>
+    </div>
+
+  </div><!-- end mob-content -->
+
+  <!-- Bottom Tab Bar -->
+  <nav class="mob-tabbar">
+    <button class="mob-tab active" id="mob-tab-basics" onclick="mobTab('basics')">
+      <span class="mob-tab-icon">👤</span>
+      <span class="mob-tab-label">Basics</span>
+    </button>
+    <button class="mob-tab" id="mob-tab-exp" onclick="mobTab('exp')">
+      <span class="mob-tab-icon">💼</span>
+      <span class="mob-tab-label">Experience</span>
+    </button>
+    <button class="mob-tab" id="mob-tab-edu" onclick="mobTab('edu')">
+      <span class="mob-tab-icon">🎓</span>
+      <span class="mob-tab-label">Education</span>
+    </button>
+    <button class="mob-tab" id="mob-tab-skills" onclick="mobTab('skills')">
+      <span class="mob-tab-icon">⚡</span>
+      <span class="mob-tab-label">Skills</span>
+    </button>
+    <button class="mob-tab" id="mob-tab-style" onclick="mobTab('style')">
+      <span class="mob-tab-icon">🎨</span>
+      <span class="mob-tab-label">Style</span>
+    </button>
+    <button class="mob-tab" id="mob-tab-extras" onclick="mobTab('extras')">
+      <span class="mob-tab-icon">🏆</span>
+      <span class="mob-tab-label">More</span>
+    </button>
+  </nav>
+
+  <!-- Full-screen CV preview overlay — inside mob-shell so it never leaks to desktop -->
+  <div class="mob-cv-overlay" id="mobCvOverlay">
+    <div class="mob-cv-overlay-bar">
+      <span class="mob-cv-overlay-title">CV Preview</span>
+      <button class="mob-cv-close" onclick="mobClosePreview()">✕ Close</button>
+    </div>
+    <div class="mob-cv-scroll">
+      <div class="mob-cv-wrap" id="mobCvWrap"></div>
+    </div>
+    <div class="mob-cv-dl-bar">
+      <button class="mob-cv-dl-btn" onclick="mobPrint()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Save as PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Generating overlay — inside mob-shell so it never leaks to desktop -->
+  <div class="mob-gen-overlay" id="mobGenOverlay">
+    <div class="gen-card" style="background:var(--navy-mid);border:1px solid var(--border);border-radius:16px;padding:2.5rem 2rem;text-align:center;max-width:340px;width:90%">
+      <div class="gen-icon">⚙</div>
+      <div class="gen-title">Generating…</div>
+      <div class="gen-sub" style="font-size:.85rem;color:var(--muted);margin-bottom:1.5rem">Building your A4 CV</div>
+      <div class="gen-steps">
+        <div class="gen-step" id="mob-gs1"><span class="si">🔍</span> Validating content</div>
+        <div class="gen-step" id="mob-gs2"><span class="si">🎨</span> Applying template</div>
+        <div class="gen-step" id="mob-gs3"><span class="si">📐</span> Composing layout</div>
+        <div class="gen-step" id="mob-gs4"><span class="si">✅</span> Ready to download</div>
+      </div>
+      <div class="gen-prog" style="margin-top:1.5rem"><div class="gen-prog-fill" id="mobGenFill"></div></div>
+    </div>
+  </div>
+
+</div><!-- end mob-shell -->
+
+</body>
+</html>
